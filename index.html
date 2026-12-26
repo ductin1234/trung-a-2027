@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trung Á 30/4</title>
+<meta name="claude:search" content="Bản đồ vệ tinh 3D có địa hình thật cho chuyến đi 12 ngày Kazakhstan và Kyrgyzstan đầu tháng 5/2027, bay từ TP.HCM, tô màu và kẻ biên giới hai nước, mỗi pin có cờ. Bấm pin để xem ảnh thật, thông tin, link và việc cần làm ở từng điểm; có nút bay qua lộ trình. Bên dưới là gợi ý cải thiện plan, lịch trình từng ngày kèm chỗ ngủ (Airbnb hay ở theo tour) và ngày lễ, thư viện địa điểm, chi phí tối đa 40 triệu, todolist, số khẩn cấp; cuối trang có thời tiết và đồ mang, câu tiếng Nga, đổi tiền. Giống một trip planner dashboard hay travel map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9e7e0,#121411);--ink:light-dark(#1d1e1b,#eeefe9);--mute:light-dark(#66675f,#a3a59c);
+--card:light-dark(#f5f4ef,#1d1f1b);--card2:light-dark(#e9e8e1,#2a2c27);--line:light-dark(#dddbd2,#30332d);
+--lime:#dfe98c;--lime2:#c9d56a;--purple:#a68bf5;--salmon:#e8735f;--onl:#1d1e1b;--kz:#00afca;--kg:#e8112d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.05;font-weight:400}
+p{margin:.4em 0}
+a{color:inherit}
+img{max-width:100%;display:block}
+.mono{font:500 13px/1.3 "JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+.flag{display:inline-block;width:20px;height:13px;border-radius:2px;overflow:hidden;flex:none;box-shadow:0 0 0 1px #0002;vertical-align:-2px}
+.flag svg{display:block;width:100%;height:100%}
+
+/* ===== map stage ===== */
+.stage{position:relative;height:max(660px,100svh);padding:10px}
+.frame{position:relative;height:100%;border-radius:22px;overflow:hidden;background:#c9d3cf}
+#map{position:absolute;inset:0}
+.frame::after{content:"";position:absolute;inset:0 0 auto;height:90px;background:linear-gradient(#c9d3cf,#c9d3cf00);pointer-events:none;z-index:1}
+.ui{position:absolute;z-index:3}
+.chip{background:var(--card);border-radius:12px;display:flex;align-items:center;gap:8px;padding:0 14px;height:44px;box-shadow:0 2px 10px #0002}
+.tl{top:14px;left:14px;display:flex;gap:8px}
+.tl .chip:first-child{width:44px;justify-content:center;font-size:22px;padding:0}
+.tr{top:14px;right:14px;display:flex;gap:6px;background:var(--card);padding:5px;border-radius:12px;box-shadow:0 2px 10px #0002}
+.tr button{width:40px;height:40px;border:0;border-radius:8px;background:var(--card2);font-size:20px;line-height:1}
+.tr button.t{width:auto;padding:0 12px;font:500 13px "JetBrains Mono",monospace}
+.side{left:14px;bottom:14px;width:300px;display:flex;flex-direction:column;gap:8px;max-height:calc(100% - 86px)}
+.card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 4px 18px #0002}
+.side h1{font-size:40px;font-weight:300;letter-spacing:-.03em}
+.side h1 b{font-weight:400;display:block}
+.search{display:flex;align-items:center;margin-top:14px;background:var(--card2);border-radius:10px;padding:0 12px}
+.search input{flex:1;border:0;background:none;color:var(--ink);font:16px "Inter Tight",sans-serif;height:44px;outline:none}
+.search input::placeholder{color:var(--mute)}
+.sec{display:flex;align-items:center;gap:6px;color:var(--ink);margin-bottom:10px}
+.sec::before{content:"";width:8px;height:8px;background:radial-gradient(circle,var(--mute) 1.2px,transparent 1.5px) 0 0/4px 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.f{display:flex;align-items:center;gap:7px;border:0;border-radius:8px;padding:6px 10px 6px 6px;min-height:36px;background:var(--card2);font:500 12px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.04em;color:var(--ink)}
+.f i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center}
+.f i svg{width:14px;height:14px}
+.f .flag{width:22px;height:15px}
+.f[aria-pressed=false]{opacity:.45}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.tile{background:var(--card2);border-radius:10px;padding:10px 12px}
+.tile b{display:block;font-size:26px;font-weight:400;letter-spacing:-.02em;margin-top:6px}
+.tile span{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;color:var(--mute)}
+.go{display:flex;justify-content:space-between;align-items:center;background:var(--lime);color:var(--onl);border:0;border-radius:16px;padding:0 12px 0 20px;height:60px;text-decoration:none;box-shadow:0 4px 18px #0002}
+.go span:last-child{width:40px;height:40px;border-radius:10px;background:var(--lime2);display:grid;place-items:center;font-size:20px}
+.play{left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#1d1e1b;color:#fff;border:0;border-radius:99px;padding:0 6px 0 16px;height:44px}
+.play i{width:30px;height:30px;border-radius:50%;background:var(--lime);color:#1d1e1b;display:grid;place-items:center;font-style:normal;font-size:12px}
+.trip{right:14px;bottom:14px;width:min(540px,calc(100% - 340px));max-height:calc(100% - 86px);background:var(--lime);color:var(--onl);border-radius:18px;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px;box-shadow:0 4px 18px #0003}
+.trip .body{padding:6px 2px 4px 8px;display:flex;flex-direction:column;min-height:0}
+.trip .sc{overflow:auto;max-height:260px;padding-right:6px}
+.trip .sec{color:var(--onl);margin-bottom:6px}
+.trip .sec::before{background:radial-gradient(circle,#1d1e1b88 1.2px,transparent 1.5px) 0 0/4px 4px}
+.trip h2{font-size:28px;font-weight:300;letter-spacing:-.02em;color:#5c6326}
+.trip h2 b{display:flex;align-items:center;gap:8px;font-weight:400;color:var(--onl)}
+.trip h2 .flag{width:26px;height:17px}
+.trip .info{font-size:15px;margin:8px 0 4px}
+.trip h3{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;margin-top:8px;color:#4c5220}
+.trip ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+.trip li{margin:2px 0}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.links a{font:500 12px "JetBrains Mono",monospace;text-transform:uppercase;text-decoration:none;background:#1d1e1b14;border-radius:8px;padding:8px 10px;min-height:36px;display:inline-flex;align-items:center}
+.links a:hover{background:#1d1e1b26}
+.ph{position:relative;border-radius:12px;overflow:hidden;background:#1d1e1b;min-height:200px}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph b{position:absolute;left:10px;bottom:28px;font-size:52px;font-weight:300;line-height:.9;color:#fff;text-shadow:0 2px 10px #000a;letter-spacing:-.04em}
+.ph small{position:absolute;left:10px;right:10px;bottom:8px;font-size:11px;color:#fff;text-shadow:0 1px 4px #000;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph small a{text-decoration:none}
+.nav{display:flex;gap:6px;align-items:center;margin-top:10px}
+.nav button{width:44px;height:44px;border-radius:10px;border:0;background:var(--lime2);color:var(--onl);font-size:18px}
+.dots{display:flex;gap:4px;margin-left:6px;flex-wrap:wrap}
+.dots i{width:6px;height:6px;border-radius:50%;background:#1d1e1b44}
+.dots i.on{background:#1d1e1b;width:16px;border-radius:3px}
+.daybar{left:50%;top:14px;transform:translateX(-50%);display:flex;gap:4px;background:var(--card);padding:5px;border-radius:12px;box-shadow:0 2px 10px #0002;max-width:calc(100% - 560px);overflow-x:auto;scrollbar-width:none}
+.daybar button{flex:none;border:0;border-radius:8px;background:var(--card2);min-width:40px;height:34px;padding:0 9px;font:500 12px "JetBrains Mono",monospace;text-transform:uppercase;box-shadow:inset 0 -3px 0 var(--dc,transparent)}
+.daybar button[aria-pressed=true]{background:#1d1e1b;color:#fff}
+.dn{width:26px;height:26px;border-radius:50%;border:2px solid #fff;color:#1d1e1b;font:700 12px "JetBrains Mono",monospace;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px #0006;cursor:pointer;transition:opacity .2s}
+.dn.off{opacity:.2}
+.lx{display:inline-block;width:18px;height:0;border-top:3px solid #f2c14e}.lx.d{border-top-style:dashed}.lx.b{border-top:2px dashed #888}
+.trip li.mv{list-style:none;margin:0 0 8px -18px;background:#1d1e1b14;border-radius:8px;padding:8px 10px}
+.dcard .mv{font-size:14px;background:var(--card2);border-radius:8px;padding:8px 10px;margin:10px 0 0}
+.legend{right:14px;top:70px;display:flex;flex-direction:column;gap:6px;background:var(--card);border-radius:12px;padding:10px 12px;box-shadow:0 2px 10px #0002;font:500 11px "JetBrains Mono",monospace;text-transform:uppercase}
+.legend span{display:flex;gap:8px;align-items:center}
+.legend i{width:14px;height:14px;border-radius:3px;border:2px solid #fff}
+
+/* pins */
+.pin{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.pin .ico{position:relative;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;box-shadow:0 3px 10px #0004;border:2px solid #fff6;transition:transform .2s}
+.pin .ico svg{width:22px;height:22px}
+.pin .ico .flag{position:absolute;top:-7px;right:-11px;width:20px;height:13px;box-shadow:0 0 0 1.5px #fff,0 2px 4px #0005}
+.pin .stem{width:4px;height:30px;border-radius:2px;margin-top:-1px}
+.pin .lbl{position:absolute;bottom:80px;white-space:nowrap;background:var(--card);color:var(--ink);font:500 12px "JetBrains Mono",monospace;text-transform:uppercase;padding:5px 9px;border-radius:8px;box-shadow:0 2px 8px #0003;opacity:0;pointer-events:none;transition:opacity .15s;display:flex;gap:6px;align-items:center}
+.pin:hover .lbl,.pin:focus-visible .lbl,.pin.sel .lbl{opacity:1}
+.pin.sel .ico{transform:scale(1.18)}
+.pin.sel{z-index:5}
+.pin.dim{opacity:.25}
+.pin:focus-visible .ico{outline:3px solid #fff}
+.c-city .ico,.c-city .stem{background:var(--purple)}
+.c-nature .ico,.c-nature .stem{background:var(--lime)}
+.c-canyon .ico,.c-canyon .stem{background:var(--salmon)}
+.c-alt .ico,.c-alt .stem{background:#fff}
+.pin .ico>svg,.f i svg{fill:none;stroke:#1d1e1b;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.cl{display:flex;gap:8px;align-items:center;font:500 13px "JetBrains Mono",monospace;letter-spacing:.12em;color:#fff;text-shadow:0 1px 4px #000c;pointer-events:none}
+.cl .flag{width:26px;height:17px}
+.maplibregl-ctrl-attrib{font-size:11px}
+.fail{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#1d1e1b}
+
+@media(max-width:900px){
+ .stage{height:auto;padding:8px}
+ .frame{height:min(78svh,640px);min-height:480px}
+ .side{position:static;width:auto;max-height:none;margin-top:8px}
+ .side .go{display:none}
+ .trip{position:static;width:auto;max-height:none;margin-top:8px;grid-template-columns:minmax(0,1fr)}
+ .trip .ph{order:-1;min-height:190px}
+ .trip .sc{max-height:none}
+ .tl .chip:last-child,.legend{display:none}
+ .daybar{left:8px;right:8px;top:64px;transform:none;max-width:none}
+}
+
+/* ===== sections below ===== */
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.band+.band{padding-top:0}
+.in{max-width:1240px;margin:0 auto}
+.band h2{font-size:clamp(30px,4vw,44px);font-weight:300;letter-spacing:-.03em;margin-bottom:8px}
+.band h3{font-size:19px;font-weight:500}
+.lead{color:var(--mute);max-width:66ch}
+nav.links2{display:flex;gap:6px;overflow-x:auto;padding:4px max(4vw,16px) 8px}
+nav.links2 a{flex:none;text-decoration:none;font:500 12px "JetBrains Mono",monospace;text-transform:uppercase;padding:12px 14px;border-radius:10px;background:var(--card)}
+.panel{background:var(--card);border-radius:18px;padding:clamp(16px,2.5vw,26px)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:16px}
+/* improvements */
+.imp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px;margin-top:18px}
+.imp article{background:var(--card);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.imp article.hot{background:var(--salmon);color:#1d1e1b}
+.imp article.hot .src a,.imp article.hot .k{color:#1d1e1b}
+.imp .k{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;color:var(--mute)}
+.imp h3{font-size:21px}
+.imp .src{font-size:13px;color:var(--mute);margin-top:auto;padding-top:6px}
+/* days */
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-top:20px}
+.dcard{background:var(--card);border-radius:16px;padding:16px;cursor:pointer;border:2px solid transparent;text-align:left}
+.dcard:hover{border-color:var(--lime2)}
+.dcard .h{display:flex;gap:12px;align-items:center}
+.dcard .n{font-size:42px;font-weight:300;line-height:1;letter-spacing:-.04em;width:56px}
+.dcard .dt{color:var(--mute);font-size:14px}
+.dcard ul{margin:8px 0 0;padding-left:18px}
+.dcard.alt{border:2px dashed var(--line)}
+.tag{display:inline-flex;gap:6px;align-items:center;font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:var(--card2)}
+.warn{font-size:14px;color:var(--salmon);font-weight:500}
+.st{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px;border-radius:8px;padding:8px 10px}
+.st b{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;border-radius:5px;padding:2px 6px;white-space:nowrap;margin-top:1px;flex-shrink:0}
+.st.air{background:#ffe7e3}.st.air b{background:#ff5a5f;color:#fff}
+.st.tour{background:#e3f1ff}.st.tour b{background:#2b6cb0;color:#fff}
+.st.fly{background:var(--card2)}.st.fly b{background:#1d1e1b;color:#fff}
+.hol{margin-top:8px;font-size:14px;padding-top:8px;border-top:1px dashed var(--line)}
+.hol.on{color:#b3261e;font-weight:500}
+.hol.off{color:var(--mute)}
+.bk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin-top:18px}
+.bk div{border-radius:14px;padding:14px;font-size:14px}
+.bk .air{background:#ffe7e3}.bk .tour{background:#e3f1ff}
+.bk b{display:block;font-size:17px;font-weight:500;margin:2px 0 4px}
+.bk span{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.bud{height:14px;border-radius:7px;background:var(--card2);overflow:hidden;display:flex;margin:10px 0 4px}
+.bud i{display:block;height:100%}
+/* places */
+.places{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px;margin-top:18px}
+.pl{background:var(--card);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.pl .im{position:relative;display:block;width:100%;aspect-ratio:4/3;overflow:hidden;background:var(--card2);cursor:pointer;border:0;padding:0}
+.pl .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pl .im .tag{position:absolute;left:10px;top:10px;background:var(--card)}
+.pl .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+.pl h3{display:flex;gap:8px;align-items:center}
+.pl .cr{font-size:12px;color:var(--mute);margin-top:auto;padding-top:6px}
+.pl .links a{background:var(--card2)}
+/* weather */
+.wx{margin-top:14px}
+.wr{display:grid;grid-template-columns:170px minmax(0,1fr) 90px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.wr .tk{position:relative;height:14px;background:var(--card2);border-radius:99px}
+.wr .tk i{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#7fb6e8,var(--salmon))}
+.wr .tk s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--mute);left:25%}
+.wr span:last-child{text-align:right;font-weight:500;white-space:nowrap}
+.wr small{display:block;color:var(--mute);font-size:13px}
+.pack label,.check label{display:flex;gap:12px;align-items:flex-start;padding:8px 0;cursor:pointer;border-top:1px solid var(--line)}
+.pack input,.check input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:#1d1e1b}
+.pack input:checked+span,.check input:checked+span{text-decoration:line-through;opacity:.55}
+.pack{columns:2 260px;column-gap:24px;margin-top:10px}
+.pack label{break-inside:avoid}
+/* phrases */
+.phr{display:grid;gap:0;margin-top:14px}
+.phr div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.phr b{font-weight:500;font-size:18px}
+.phr small{display:block;color:var(--mute);font-size:13px}
+.phr button{border:0;background:var(--card2);border-radius:8px;min-height:40px;padding:0 12px;font:500 12px "JetBrains Mono",monospace;text-transform:uppercase}
+/* converter */
+.cv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.cv label{display:flex;flex-direction:column;gap:6px;font:500 12px "JetBrains Mono",monospace;text-transform:uppercase;color:var(--mute)}
+.cv input{font:400 22px "Inter Tight",sans-serif;color:var(--ink);background:var(--card2);border:0;border-radius:10px;height:52px;padding:0 12px;width:100%}
+.rates{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;font-size:14px;color:var(--mute);align-items:center}
+.rates input{width:90px;font:16px "Inter Tight",sans-serif;background:var(--card2);color:var(--ink);border:0;border-radius:8px;height:40px;padding:0 8px}
+/* budget */
+.bar{display:grid;grid-template-columns:160px minmax(0,1fr) 70px;gap:12px;align-items:center;padding:7px 0}
+.bar i{display:block;height:20px;border-radius:5px;background:var(--lime2)}
+.bar.o i{background:var(--purple)}
+.bar span:last-child{text-align:right;font-weight:500}
+.tot{font-size:48px;font-weight:300;letter-spacing:-.04em;line-height:1}
+.prices{border-collapse:collapse;width:100%}
+.prices td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.prices td:last-child{text-align:right;font-weight:500;white-space:nowrap;padding-left:12px}
+/* todo */
+.prog{display:flex;align-items:center;gap:14px;margin:12px 0 20px;flex-wrap:wrap}
+.prog .trk{flex:1;min-width:160px;height:12px;background:var(--card);border-radius:99px;overflow:hidden}
+.prog .trk i{display:block;height:100%;background:var(--lime2);width:0;transition:width .3s}
+.prog b{font-size:20px;font-weight:500}
+.prog button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--card)}
+.phases{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px}
+.phz{background:var(--card);border-radius:16px;padding:18px}
+.phz.now{background:var(--lime);color:var(--onl)}
+.phz.now small,.phz.now .w{color:#4c5220}
+.phz .w{font:500 12px "JetBrains Mono",monospace;text-transform:uppercase;color:var(--mute)}
+.check label:first-of-type{border-top:0}
+.check small,.pack small{display:block;color:var(--mute);font-size:13px}
+.noimg{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:var(--mute);font-size:14px}
+.tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px;margin-top:16px}
+.tips div{background:var(--card);border-radius:16px;padding:16px}
+.sos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px;margin-top:16px}
+.sos div{background:var(--card);border-radius:16px;padding:16px}
+.sos b{font-size:40px;font-weight:300;letter-spacing:-.03em;display:block;line-height:1.1}
+.foot{font-size:14px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d1e1b;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:120px minmax(0,1fr) 60px}.cv{grid-template-columns:1fr 1fr}.wr{grid-template-columns:110px minmax(0,1fr) 76px}.phr div{grid-template-columns:minmax(0,1fr) auto}.phr div>span:nth-child(2){grid-column:1}.phr button{grid-row:1/3;grid-column:2}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="stage" aria-label="Bản đồ chuyến đi">
+ <div class="frame">
+  <div id="map"><div class="fail" id="fail" hidden>Không tải được bản đồ. Kiểm tra kết nối mạng rồi tải lại trang.</div></div>
+
+  <div class="ui tl"><div class="chip" aria-hidden="true">✳</div><div class="chip mono">Nhóm 4 người · <span class="flag" data-f="kz"></span><span class="flag" data-f="kg"></span></div></div>
+  <div class="ui daybar" id="daybar" role="group" aria-label="Xem đường đi theo ngày"></div>
+  <div class="ui tr">
+   <button class="t" id="tilt" type="button" aria-label="Chuyển 2D/3D">2D</button>
+   <button id="zo" type="button" aria-label="Thu nhỏ">−</button>
+   <button id="zi" type="button" aria-label="Phóng to">+</button>
+  </div>
+  <div class="ui legend" aria-hidden="true"><span><i style="background:var(--kz)"></i>Kazakhstan</span><span><i style="background:var(--kg)"></i>Kyrgyzstan</span><span><b class="lx"></b>Đường xe</span><span><b class="lx d"></b>Ngựa / đi bộ</span><span><b class="lx b"></b>Plan B</span><span>▶ Hướng đi</span></div>
+
+  <aside class="ui side">
+   <div class="card">
+    <h1>Lên kế hoạch <b>Trung Á 30/4</b></h1>
+    <label class="search"><input id="q" type="search" placeholder="Tìm điểm đến, việc cần làm" aria-label="Tìm điểm đến"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></label>
+   </div>
+   <div class="card">
+    <div class="sec mono">Điểm đến</div>
+    <div class="chips" id="chips"></div>
+    <div class="tiles">
+     <div class="tile"><span>₫ Ngân sách</span><b>≤40tr</b><span>mỗi người</span></div>
+     <div class="tile"><span>12 ngày</span><b id="cd">–</b><span>ngày nữa bay</span></div>
+    </div>
+   </div>
+   <a class="go mono" href="#caithien"><span>Gợi ý cải thiện plan</span><span aria-hidden="true">→</span></a>
+  </aside>
+
+  <button class="ui play mono" id="play" type="button"><span id="playt">Xem lộ trình</span><i aria-hidden="true" id="playi">▶</i></button>
+
+  <article class="ui trip" id="trip" aria-live="polite">
+   <div class="body">
+    <div class="sec mono" id="tk">Chặng</div>
+    <h2 id="tt"></h2>
+    <div class="sc">
+     <p class="info" id="ti"></p>
+     <h3>Việc cần làm</h3>
+     <ul id="tl"></ul>
+     <div class="links" id="tlk"></div>
+    </div>
+    <div class="nav"><button id="prev" type="button" aria-label="Điểm trước">←</button><button id="next" type="button" aria-label="Điểm sau">→</button><div class="dots" id="dots"></div></div>
+   </div>
+   <div class="ph" id="tph"><img id="timg" alt=""><b id="td"></b><small id="tcr"></small></div>
+  </article>
+ </div>
+</section>
+
+<nav class="links2" aria-label="Mục lục">
+ <a href="#caithien">Cải thiện plan</a><a href="#lichtrinh">Lịch trình</a><a href="#diadiem">Địa điểm</a><a href="#chiphi">Chi phí</a><a href="#todo">Todolist</a><a href="#khancap">Khẩn cấp</a><a href="#thoitiet">Thời tiết & đồ mang</a><a href="#tiengnga">Tiếng Nga</a><a href="#doitien">Đổi tiền</a>
+</nav>
+
+<section class="band" id="caithien">
+ <div class="in">
+  <h2>6 điều cần biết trước khi chốt</h2>
+  <p class="lead">Tìm hiểu trên web ngày 26/12/2026. Ô màu cam là việc ảnh hưởng tới ngày bay.</p>
+  <div class="imp" id="imp"></div>
+ </div>
+</section>
+
+<section class="band" id="lichtrinh">
+ <div class="in">
+  <h2>Lịch trình 12 ngày</h2>
+  <p class="lead">Bấm một ngày để xem đường đi hôm đó trên bản đồ (màu viền trái = màu đường). Thẻ viền đứt là phương án dự phòng. Mỗi thẻ ghi đêm đó ngủ ở đâu (<b style="color:#ff5a5f">Airbnb</b> tự đặt hay <b style="color:#2b6cb0">ở theo tour</b>) và ngày lễ cần chú ý.</p>
+  <h3 style="margin-top:22px">Cần đặt gì: 5 lần Airbnb + 2 landtour (11 đêm)</h3>
+  <div class="bk" id="bk"></div>
+  <div class="days" id="days"></div>
+ </div>
+</section>
+
+<section class="band" id="diadiem">
+ <div class="in">
+  <h2>Các điểm đã pin</h2>
+  <p class="lead">Ảnh thật từ Wikimedia Commons (giấy phép mở, ghi tác giả dưới mỗi ảnh). Bấm ảnh để xem trên bản đồ.</p>
+  <div class="places" id="places"></div>
+ </div>
+</section>
+
+<section class="band" id="chiphi">
+ <div class="in">
+  <h2>Chi phí: tối đa 40 triệu mỗi người</h2>
+  <div class="grid2">
+   <div class="panel">
+    <p class="lead">Ước tính mỗi người, nhóm 4, tỷ giá ~26.000đ/USD và ~52đ/₸. Dự kiến tiêu ~36tr, giữ 4tr dự phòng để không vượt trần 40tr.</p>
+    <div class="bud" aria-label="Dự kiến 36 trên trần 40 triệu"><i style="width:90%;background:var(--lime2)"></i><i style="width:10%;background:repeating-linear-gradient(45deg,#d8d4c8 0 6px,transparent 6px 12px)"></i></div>
+    <p class="lead" style="font-size:13px;margin-top:0">■ Dự kiến 36tr · ▨ Dự phòng 4tr · Trần 40tr</p>
+    <div id="bars"></div>
+    <div style="display:flex;align-items:baseline;gap:12px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px;flex-wrap:wrap"><span class="tot">≤40tr</span><span class="lead">trần mỗi người (36tr dự kiến + 4tr dự phòng)</span></div>
+    <p class="warn">Hai khoản dễ vượt nhất: vé máy bay (giá lên nhanh nếu mua sau tháng 2) và Airbnb dịp lễ 7–10/5 ở Almaty. Chốt hai khoản này trước thì phần còn lại khó vượt trần.</p>
+   </div>
+   <div class="panel">
+    <h3>Giá tham khảo</h3>
+    <table class="prices"><tbody id="prices"></tbody></table>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="todo">
+ <div class="in">
+  <h2>Todolist từ giờ đến ngày bay</h2>
+  <p class="lead">Đánh dấu khi xong. Trạng thái lưu trên máy của bạn, mỗi người có danh sách riêng.</p>
+  <div class="prog"><div class="trk"><i id="pbar"></i></div><b id="ptxt">0/0</b><button id="reset" type="button">Bỏ đánh dấu hết</button></div>
+  <div class="phases" id="phases"></div>
+ </div>
+</section>
+
+<section class="band" id="khancap">
+ <div class="in">
+  <h2>Khẩn cấp và mẹo</h2>
+  <div class="sos">
+   <div><span class="tag"><span class="flag" data-f="kz"></span>Kazakhstan</span><b>112</b><p>Số khẩn cấp chung. Cứu hoả 101 · Cảnh sát 102 · Cấp cứu 103.</p></div>
+   <div><span class="tag"><span class="flag" data-f="kg"></span>Kyrgyzstan</span><b>112</b><p>Cứu hoả 101 · Cảnh sát 102 · Cấp cứu 103.</p></div>
+   <div><span class="tag">Việt Nam</span><b>ĐSQ</b><p>Đại sứ quán Việt Nam ở Astana (Kazakhstan). Lưu số điện thoại và địa chỉ trước khi đi, chụp lại trang hộ chiếu.</p></div>
+  </div>
+  <div class="tips" id="tips"></div>
+ </div>
+</section>
+
+<section class="band" id="thoitiet">
+ <div class="in grid2" style="margin-top:0">
+  <div class="panel">
+   <h2>Thời tiết: một chuyến, bốn mùa</h2>
+   <p class="lead">Nhiệt độ trung bình đầu tháng 5, khoảng thấp nhất – cao nhất trong ngày. Số liệu ước lượng theo khí hậu và độ cao, không phải dự báo.</p>
+   <div class="wx" id="wx"></div>
+   <p class="lead" style="font-size:14px">Vạch dọc là 0°C. Tháng 4–5 là mùa mưa nhiều nhất ở vùng núi Almaty.</p>
+  </div>
+  <div class="panel">
+   <h2>Đồ mang theo</h2>
+   <p class="lead">Mặc nhiều lớp. Đánh dấu khi đã xếp vào balo.</p>
+   <div class="pack" id="pack"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="tiengnga">
+ <div class="in grid2" style="margin-top:0">
+  <div class="panel">
+   <h2>12 câu tiếng Nga dùng hằng ngày</h2>
+   <p class="lead">Cả hai nước đều dùng tiếng Nga. Bấm Copy để dán vào app dịch hoặc đưa người bán xem.</p>
+   <div class="phr" id="phr"></div>
+  </div>
+  <div class="panel" id="doitien">
+   <h2>Đổi tiền nhanh</h2>
+   <p class="lead">Gõ vào một ô, các ô khác tự đổi. Tỷ giá tham khảo tháng 12/2026, sửa được.</p>
+   <div class="cv">
+    <label>VND<input id="cvVND" inputmode="decimal" value="1000000"></label>
+    <label>USD<input id="cvUSD" inputmode="decimal"></label>
+    <label>Tenge ₸<input id="cvKZT" inputmode="decimal"></label>
+    <label>Som<input id="cvKGS" inputmode="decimal"></label>
+   </div>
+   <div class="rates">1 USD = <input id="rVND" inputmode="decimal" value="26200" aria-label="VND mỗi USD"> VND · <input id="rKZT" inputmode="decimal" value="463" aria-label="Tenge mỗi USD"> ₸ · <input id="rKGS" inputmode="decimal" value="87.5" aria-label="Som mỗi USD"> som</div>
+   <div class="tips" style="grid-template-columns:1fr;margin-top:14px">
+    <div><h3>Giá quen thuộc</h3><p id="ref"></p></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<footer class="band foot">
+ <div class="in">
+  <p>Lịch trình gốc: thread của <a href="https://www.threads.com/@manhh.jryuu/post/DgXuWQcEli9">@manhh.jryuu trên Threads</a> (30/11/2026). Tour: <a href="https://datkatravel.com">datkatravel.com</a>, <a href="https://joinme.kz/en">joinme.kz</a>. Visa, mùa, lịch bay là tìm hiểu sơ bộ, kiểm tra lại trước khi đi.</p>
+  <p>Bản đồ: Sentinel-2 cloudless – s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0 · Độ cao: Terrain Tiles trên AWS Open Data · Biên giới: Natural Earth (qua world-atlas). Đường xe chạy: OSRM trên dữ liệu © OpenStreetMap contributors (ODbL); đoạn cưỡi ngựa và đi bộ vẽ gần đúng. Ảnh địa điểm: Wikimedia Commons, tác giả và giấy phép ghi dưới mỗi ảnh.</p>
+ </div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=new Date();now.setHours(0,0,0,0);
+const left=Math.round((new Date(2027,3,30)-now)/864e5);
+$('cd').textContent=left>0?left:(left===0?'0':'Đi rồi');
+
+const FL={
+ kz:'<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#00AFCA"/><circle cx="16" cy="8.6" r="3.6" fill="#FEC50C"/><g stroke="#FEC50C" stroke-width=".7"><path d="M16 3.4v-1.4M16 13.8v1.2M10.8 8.6H9.4M21.2 8.6h1.4M12.3 4.9l-1-1M19.7 4.9l1-1"/></g><path d="M11 14.2q5 2.6 10 0" stroke="#FEC50C" stroke-width="1.3" fill="none"/><rect x="2.2" y="2" width="1.5" height="16" fill="#FEC50C"/></svg>',
+ kg:'<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#E8112D"/><g stroke="#FFEF00" stroke-width="1.1"><path d="M15 2.6v14.8M7.6 10h14.8M9.8 4.8l10.4 10.4M20.2 4.8 9.8 15.2"/></g><circle cx="15" cy="10" r="5" fill="#FFEF00"/><circle cx="15" cy="10" r="3.4" fill="#E8112D"/><circle cx="15" cy="10" r="2.6" fill="#FFEF00"/><path d="M12.8 9h4.4M12.8 11h4.4M14 7.6v4.8M16 7.6v4.8" stroke="#E8112D" stroke-width=".55"/></svg>'
+};
+const flag=c=>`<span class="flag">${FL[c]}</span>`;
+document.querySelectorAll('[data-f]').forEach(e=>e.innerHTML=FL[e.dataset.f]);
+const CN={kz:'Kazakhstan',kg:'Kyrgyzstan'};
+
+const IC={
+ city:'<svg viewBox="0 0 24 24"><path d="M4 20V10l5-3v13M9 20V4h7v16M16 20v-9h4v9M3 20h18"/></svg>',
+ nature:'<svg viewBox="0 0 24 24"><path d="M2 19l7-11 4 6 2-3 7 8z"/><path d="M7.5 10.5l1.5 1.5 1.5-1.5"/></svg>',
+ canyon:'<svg viewBox="0 0 24 24"><path d="M2 19l4-9 3 4 3-8 3 6 2-3 5 10z"/></svg>',
+ alt:'<svg viewBox="0 0 24 24"><path d="M2 19l7-11 4 6 2-3 7 8z" stroke-dasharray="3 2"/></svg>'
+};
+const CAT=[['city','Thành phố','var(--purple)'],['nature','Núi & hồ','var(--lime)'],['canyon','Canyon','var(--salmon)'],['alt','Plan B','#fff']];
+
+/* photo credits: filled from Wikimedia Commons */
+const IMG={"almaty":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Almaty_K%C3%B6k_T%C3%B6be.jpg","artist":"Dauren Nabijan","license":"CC0","wiki":"https://en.wikipedia.org/wiki/Almaty","cap":null},"bishkek":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:City_Hall,_Bishkek.jpg","artist":"Davide Mauro","license":"CC BY-SA 4.0","wiki":"https://en.wikipedia.org/wiki/Bishkek","cap":null},"songkul":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Song-K%C3%B6l.jpg","artist":"Ondřej Žváček","license":"CC BY 2.5","wiki":"https://en.wikipedia.org/wiki/Song-K%C3%B6l","cap":null},"burana":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Burana_Tower,_Kyrgyzstan.jpg","artist":"Bernard Gagnon","license":"CC0","wiki":"https://en.wikipedia.org/wiki/Burana_Tower","cap":null},"alaarcha":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Ala_archa.JPG","artist":"Garthwillis (English Wikipedia)","license":"CC BY 2.5","wiki":"https://en.wikipedia.org/wiki/Ala-Archa_Nature_Park","cap":null},"almaty2":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Zenkov_cathedral.jpg","artist":"Petar Milošević","license":"CC BY-SA 4.0","wiki":"https://en.wikipedia.org/wiki/Ascension_Cathedral,_Almaty","cap":null},"kaindy":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Kaindy_lake_south-east_Kazakhstan.jpg","artist":"Jonas Satkauskas","license":"Attribution","wiki":"https://en.wikipedia.org/wiki/Lake_Kaindy","cap":null},"black":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Black_canyon_j.jpg","artist":"Assjeg","license":"CC BY-SA 4.0","wiki":null,"cap":null},"kolsai":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Kolsay_Lake.jpeg","artist":"Нұрлан Рахымжанов at Kazakh Wikipedia","license":"CC0","wiki":"https://en.wikipedia.org/wiki/Kolsay_Lakes_National_Park","cap":null},"charyn":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Charyn_Canyon,_Kazakhstan_03.jpg","artist":"Bgag","license":"CC0","wiki":"https://en.wikipedia.org/wiki/Charyn_Canyon","cap":null},"bal":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Big_Almaty_Lake_in_the_Trans-Ili_Alatau_Mountains,_Kazakhstan.jpg","artist":"Vikas Tanwar","license":"CC BY-SA 4.0","wiki":"https://en.wikipedia.org/wiki/Big_Almaty_Lake","cap":null},"bazaar":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:%D0%97%D0%B5%D0%BB%D1%91%D0%BD%D1%8B%D0%B9_%D0%B1%D0%B0%D0%B7%D0%B0%D1%80_%D0%B2_%D0%90%D0%BB%D0%BC%D0%B0%D1%82%D1%8B_(%D0%9A%D0%B0%D0%B7%D0%B0%D1%85%D1%81%D1%82%D0%B0%D0%BD).jpg","artist":"Spacekid","license":"CC0","wiki":"https://en.wikipedia.org/wiki/Green_Bazaar","cap":null},"skazka":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Issyk-Kul,_Kyrgyzstan_(42812827150).jpg","artist":"Ninara from Helsinki, Finland","license":"CC BY 2.0","wiki":"https://en.wikipedia.org/wiki/Skazka_Canyon","cap":"Đất đỏ bờ nam Issyk-Kul"},"jetioguz":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:The_Seven_Bulls.jpg","artist":"Bernard Gagnon","license":"CC0","wiki":"https://en.wikipedia.org/wiki/Jeti-%C3%96g%C3%BCz_Rocks","cap":null},"karakol":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:2015-09-07-165935_-_Karakol_-_Dunganen-Moschee.jpg","artist":"Zossolino","license":"CC BY-SA 4.0","wiki":"https://en.wikipedia.org/wiki/Karakol","cap":null},"kyzart":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Kochkor_Naryn_region.jpg","artist":"Betta27","license":"CC BY-SA 2.5","wiki":null,"cap":"Vùng Kochkor, gần Kyzart"},"kilemche":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Horse_standing_by_Song_Kul_Lake_-_Kyrgyztan.jpg","artist":"ElPrismaDeFer - [1]","license":"CC BY 4.0","wiki":null,"cap":"Ngựa bên hồ Song-Kul"},"konorchek":{"ok":1,"page":"https://commons.wikimedia.org/wiki/File:Boom_Gorge_03.jpg","artist":"Vilya Shoni","license":"CC BY 4.0","wiki":"https://en.wikipedia.org/wiki/Konorchek_Canyon","cap":"Hẻm Boom, cùng khu với Konorchek"},"moon":{"wiki":null}};
+
+/* stops: id, name, cat, country, lon, lat, day label, day num, dates, info, todos, wiki */
+const S=[
+ {id:'almaty',n:'Almaty',c:'city',cc:'kz',x:76.889,y:43.238,d:'Ngày 1',dn:'1',dt:'T6 30/4',i:'Thành phố lớn nhất Kazakhstan (~2,2 triệu dân), nằm ở chân dãy Trans-Ili Alatau, độ cao 700–900 m. Có đồi Kok-Tobe đi cáp treo ngắm toàn thành phố.',t:['Bay từ TP.HCM, nối chuyến 1 lần (không có bay thẳng), tổng ~10–14 tiếng.','Đổi USD sang Tenge, mua SIM/eSIM, tải Yandex Go.','Mua đồ ấm, snack, nước cho chặng Kyrgyzstan.','Tối rảnh: lên Kok-Tobe ngắm hoàng hôn.']},
+ {id:'bishkek',n:'Bishkek',c:'city',cc:'kg',x:74.59,y:42.874,d:'Ngày 2',dn:'2',dt:'T7 1/5',i:'Thủ đô Kyrgyzstan (~1,1 triệu dân), nhiều cây xanh, phố thẳng kiểu Xô Viết. Trung tâm là quảng trường Ala-Too; chợ Osh là chợ lớn và vui nhất.',t:['Bus từ bến Sayran (Almaty), ~4–5,5 tiếng gồm qua cửa khẩu Korday.','Đổi Som, dạo quảng trường Ala-Too.','Ăn tối ở Sonoon (62 Orozbekov St.) – tác giả khen ngon.','1/5 là lễ: ra bến sớm mua vé.']},
+ {id:'kyzart',n:'Làng Kyzart',c:'nature',cc:'kg',x:74.983,y:42.03,d:'Ngày 3',dn:'3',dt:'CN 2/5',i:'Làng chăn nuôi nhỏ ở vùng Naryn, điểm xuất phát quen thuộc của tour cưỡi ngựa lên hồ Song-Kul.',t:['Xe tour đón ở Bishkek, đi nửa ngày tới làng.','Ăn trưa ở guest house, gửi lại đồ lớn.','Balo nhỏ: nước lọc, đồ giữ ấm, pin dự phòng.']},
+ {id:'kilemche',n:'Kilemche',c:'nature',cc:'kg',x:74.93,y:41.94,d:'Ngày 3',dn:'3',dt:'CN 2/5',i:'Đồng cỏ mùa hè (jailoo) trên đường từ Kyzart lên Song-Kul, có trại yurt của dân du mục.',t:['Cưỡi ngựa ~4 tiếng từ Kyzart, kịp hoàng hôn.','Ngắm sao, ngủ yurt có lò than (về sáng sẽ lạnh).']},
+ {id:'songkul',n:'Hồ Song-Kul',c:'nature',cc:'kg',x:75.1,y:41.9,d:'Ngày 4–5',dn:'4',dd:['4','5'],dt:'T2 3/5 – T3 4/5',i:'Hồ núi cao ~3.000 m, rộng ~270 km², lớn thứ hai Kyrgyzstan. Mùa hè là đồng cỏ của dân du mục; mặt hồ thường đóng băng tới khoảng tháng 5.',t:['Ngày 4: cưỡi ngựa leo núi, tới hồ khoảng trưa, chiều tự do.','Không có sóng – tối chơi với nhóm và guide.','Ngày 5: sáng sớm xuống núi bằng đường khác, về Bishkek.','Hỏi trước nhà tour: đầu tháng 5 đường đã mở chưa.']},
+ {id:'burana',n:'Tháp Burana',c:'city',cc:'kg',x:75.25,y:42.746,d:'Ngày 6',dn:'6',dt:'T4 5/5',i:'Tháp minaret thế kỷ 11, phần còn lại của thành cổ Balasagun trên Con đường tơ lụa, gần Tokmok. Bên cạnh có bãi tượng đá balbal.',t:['Leo cầu thang hẹp lên đỉnh tháp.','Xem bãi tượng đá và bảo tàng nhỏ.']},
+ {id:'konorchek',n:'Konorchek Canyon',c:'canyon',cc:'kg',x:75.81,y:42.62,d:'Ngày 6',dn:'6',dt:'T4 5/5',i:'Hẻm núi đá đỏ trong vùng hẻm Boom, cách Bishkek khoảng 2 tiếng lái xe. Đường trekking qua các khe đá dựng đứng.',t:['Trekking 2–4 tiếng, mang giày bám tốt.','Trời mưa thì đá trơn – đổi sang Ala-Archa.']},
+ {id:'alaarcha',n:'Ala-Archa',c:'alt',cc:'kg',x:74.48,y:42.57,d:'Ngày 6 · dự phòng',dn:'6',dt:'T4 5/5',i:'Vườn quốc gia cách Bishkek ~40 km: hẻm núi, rừng bách xù, đỉnh tuyết. Đi trong ngày được.',t:['Thay Burana/Konorchek nếu thời tiết xấu.','Thuê xe private, hơn 100$ cho cả xe.']},
+ {id:'almaty2',n:'Nhà thờ Zenkov',c:'city',cc:'kz',x:76.955,y:43.259,d:'Ngày 7',dn:'7',dt:'T5 6/5',i:'Nhà thờ Thăng Thiên bằng gỗ trong công viên Panfilov, Almaty, xây đầu thế kỷ 20. Gần đó là chợ Xanh và phố đi bộ Arbat.',t:['Bus từ bến Бишкекский автовокзал về Almaty, gần trọn ngày.','Chiều dạo công viên Panfilov, nhà thờ Zenkov.','Tối chuẩn bị tour 2 ngày (xe đón sáng 7/5).']},
+ {id:'black',n:'Black Canyon',c:'canyon',cc:'kz',x:78.876,y:43.244,d:'Ngày 8',dn:'8',dt:'T6 7/5',i:'Hẻm núi đá sẫm màu (Temirlik) trên đường tới Kolsai, thường là điểm dừng ngắn của tour.',t:['Tour joinme.kz ngày 1, dừng ngắn chụp ảnh.']},
+ {id:'kaindy',n:'Hồ Kaindy',c:'nature',cc:'kz',x:78.465,y:42.985,d:'Ngày 8',dn:'8',dt:'T6 7/5',i:'Hồ hình thành sau trận động đất năm 1911, nổi tiếng với những thân vân sam chết đứng nhô lên mặt nước. Đường vào cần xe 4x4.',t:['Đi bộ xuống hồ, chụp ảnh 1–2 tiếng.','Đầu tháng 5 mới vào mùa: đường có thể lầy.']},
+ {id:'kolsai',n:'Hồ Kolsai',c:'nature',cc:'kz',x:78.325,y:42.935,d:'Ngày 8',dn:'8',dt:'T6 7/5',i:'Chuỗi ba hồ trong rừng vân sam, được gọi là “ngọc trai của Thiên Sơn”. Hồ thấp nhất ở ~1.800 m, dễ đi; hồ trên đầu tháng 5 còn tuyết.',t:['Dạo quanh hồ Kolsai thấp.','Tối về guest house ở Saty, lửa trại với cả đoàn.']},
+ {id:'moon',n:'Moon Canyon',c:'canyon',cc:'kz',x:79.0,y:43.42,d:'Ngày 9',dn:'9',dt:'T7 8/5',i:'Đồi đất sét bạc màu bị xói mòn, nhìn như bề mặt mặt trăng, nằm trên đường tới Charyn.',t:['Dừng chụp ảnh trên đường tới Charyn.']},
+ {id:'charyn',n:'Charyn Canyon',c:'canyon',cc:'kz',x:79.08,y:43.35,d:'Ngày 9',dn:'9',dt:'T7 8/5',i:'Hẻm núi dài ~150 km dọc sông Charyn, cách Almaty ~200 km. Đoạn “Thung lũng lâu đài” là phần đẹp và dễ đi nhất.',t:['Đi bộ xuống lòng canyon (Thung lũng lâu đài) để chụp.','Lúc về mới gọi xe ngược lên cho đỡ mệt.','Lên lại ngắm panorama từ trên xuống, chiều về Almaty.']},
+ {id:'bal',n:'Big Almaty Lake',c:'nature',cc:'kz',x:76.985,y:43.051,d:'Ngày 10',dn:'10',dt:'CN 9/5',i:'Hồ ngọc lam ở độ cao ~2.500 m trong vườn quốc gia Ile-Alatau, là nguồn nước của Almaty – không được bơi. Gần đây cấm mọi phương tiện, chỉ đi bộ.',t:['Đi sớm: bus 28 ở Presidential Park (120 ₸) hoặc Yandex Go tới checkpoint.','Từ checkpoint đi bộ theo đường ống nước 1,5–2 tiếng, mang giày leo núi.','Kiểm tra lệnh cấm xe trước khi đi; hồ có thể còn băng.','9/5 là lễ, đường đông.']},
+ {id:'bazaar',n:'Green Bazaar',c:'city',cc:'kz',x:76.948,y:43.266,d:'Ngày 11–12',dn:'11',dd:['11','12'],dt:'T2 10/5 – T3 11/5',i:'Chợ Xanh (Zelyony Bazaar) – chợ lâu đời của Almaty: hoa quả sấy, hạt, kurt (sữa chua khô), đồ gia vị, đồ lưu niệm.',t:['Mua quà: hạt, hoa quả sấy, socola Rakhat, đồ thủ công.','Giá cho khách nước ngoài – nên trả giá.','Ngày 12 (11/5) ra sân bay về TP.HCM.']},
+ {id:'skazka',n:'Skazka Canyon',c:'alt',cc:'kg',x:77.36,y:42.16,d:'Plan B · Ngày 3',dn:'3',dt:'CN 2/5',i:'Hẻm “Cổ tích” ở bờ nam hồ Issyk-Kul: đất đỏ cam bị gió bào thành hình lâu đài, rồng, sát mặt hồ.',t:['Nếu Song-Kul chưa mở: Bishkek → bờ nam Issyk-Kul (~5–6 tiếng xe).','Đi lúc chiều muộn để có nắng đẹp.']},
+ {id:'jetioguz',n:'Jeti-Oguz',c:'alt',cc:'kg',x:78.23,y:42.34,d:'Plan B · Ngày 4',dn:'4',dt:'T2 3/5',i:'Vách đá sa thạch đỏ “Bảy con bò” và tảng “Trái tim tan vỡ”, thung lũng có suối nước nóng và đồng cỏ.',t:['Cưỡi ngựa ngắn trong thung lũng.','Ngủ homestay.']},
+ {id:'karakol',n:'Karakol',c:'alt',cc:'kg',x:78.393,y:42.49,d:'Plan B · Ngày 5',dn:'5',dt:'T3 4/5',i:'Thị trấn lớn ở đầu đông hồ Issyk-Kul: nhà thờ Hồi giáo gỗ kiểu Trung Hoa của người Dungan, nhà thờ Chính thống gỗ, chợ gia súc sáng Chủ nhật.',t:['Ăn ashlyan-fu (món mì lạnh nổi tiếng của Karakol).','Có tuyến bus thẳng Karakol – Almaty: hỏi xem còn chạy để khỏi quay về Bishkek.']}
+];
+const order=S.filter(s=>s.c!=='alt').map(s=>s.id);
+const altOrder=S.filter(s=>s.c==='alt').map(s=>s.id);
+const byId=Object.fromEntries(S.map(s=>[s.id,s]));
+const ll=i=>[byId[i].x,byId[i].y];
+/* đường đi theo ngày: đường xe chạy từ OSRM/OpenStreetMap; ngựa và đi bộ là nét đứt */
+const LEGS=[{"d":"2","k":"road","g":[[76.8886,43.238],[76.8881,43.2509],[76.856,43.2459],[76.8526,43.251],[76.7978,43.2334],[76.6815,43.2139],[76.6064,43.2237],[76.3747,43.2239],[76.3454,43.2328],[76.2982,43.2712],[76.2565,43.2893],[76.1067,43.3023],[76.0626,43.321],[75.8243,43.3252],[75.7795,43.3135],[75.153,43.3867],[75.0873,43.4104],[75.0339,43.363],[74.9796,43.348],[74.8703,43.2916],[74.8355,43.2704],[74.8353,43.262],[74.7605,43.2368],[74.7571,43.2251],[74.7333,43.2118],[74.7223,43.1719],[74.7042,43.1496],[74.7087,43.028],[74.6373,42.9345],[74.6287,42.8868],[74.5924,42.8838],[74.59,42.874]],"lp":[76.1251,43.3007]},{"d":"3","k":"road","g":[[74.59,42.874],[74.5965,42.8836],[74.6789,42.8856],[74.6913,42.9299],[74.7168,42.9195],[74.7583,42.9233],[74.8093,42.9644],[74.8885,42.9762],[74.9705,42.9402],[75.0882,42.9094],[75.2224,42.8518],[75.2925,42.8575],[75.4624,42.8302],[75.5382,42.8282],[75.7789,42.7675],[75.8099,42.7666],[75.8935,42.6784],[75.8839,42.6555],[75.8309,42.6262],[75.8051,42.5777],[75.8309,42.5113],[75.8806,42.4707],[75.8423,42.4546],[75.8555,42.4005],[75.8469,42.3575],[75.893,42.3172],[75.8754,42.3084],[75.8293,42.2439],[75.7552,42.2146],[75.7248,42.2085],[75.6936,42.1874],[75.6175,42.1977],[75.5757,42.1873],[75.5432,42.1943],[75.4586,42.1851],[75.2083,42.1075],[75.1261,42.091],[75.1066,42.0966],[75.0601,42.0823],[74.9826,42.0302]],"lp":[75.8066,42.7667]},{"d":"3","k":"horse","g":[[74.983,42.03],[74.93,41.94]],"lp":[74.9565,41.985]},{"d":"4","k":"horse","g":[[74.93,41.94],[75.1,41.9]],"lp":[75.015,41.92]},{"d":"5","k":"road","g":[[75.1085,41.9205],[75.1938,41.9024],[75.2693,41.8595],[75.2929,41.8738],[75.3342,41.8738],[75.357,41.8986],[75.4285,41.913],[75.4132,41.9274],[75.4326,41.9561],[75.5383,41.9538],[75.6044,41.9372],[75.6735,41.9357],[75.7084,41.9229],[75.738,41.9333],[75.7588,41.9659],[75.7118,41.9943],[75.6797,42.0645],[75.6413,42.0932],[75.6543,42.1617],[75.7248,42.2085],[75.7552,42.2146],[75.8293,42.2439],[75.8754,42.3084],[75.893,42.3172],[75.8469,42.3575],[75.8555,42.4005],[75.8423,42.4546],[75.8807,42.4709],[75.8311,42.5111],[75.8053,42.5776],[75.831,42.6261],[75.8841,42.6555],[75.8937,42.6783],[75.8094,42.767],[75.7779,42.7682],[75.5381,42.8283],[75.462,42.8303],[75.2932,42.8575],[75.2219,42.852],[75.0878,42.9097],[74.97,42.9405],[74.8886,42.9763],[74.809,42.9645],[74.7583,42.9234],[74.7154,42.9197],[74.6913,42.9308],[74.6787,42.8857],[74.5924,42.8838],[74.59,42.874]],"lp":[75.7285,41.93]},{"d":"6","k":"road","g":[[74.59,42.874],[74.5959,42.875],[74.5965,42.8836],[74.644,42.8886],[74.6789,42.8856],[74.6913,42.9299],[74.7168,42.9195],[74.7583,42.9233],[74.7786,42.946],[74.8093,42.9644],[74.8901,42.9759],[74.9705,42.9402],[75.0376,42.9183],[75.0882,42.9094],[75.1261,42.8883],[75.1685,42.8767],[75.2268,42.8509],[75.228,42.8458],[75.2724,42.8348],[75.2673,42.8247],[75.2712,42.8082],[75.2623,42.7916],[75.2251,42.7509],[75.2487,42.7469],[75.2251,42.7509],[75.2269,42.7564],[75.2612,42.7897],[75.2712,42.8082],[75.2683,42.8215],[75.2902,42.8258],[75.2975,42.8568],[75.4624,42.8302],[75.5382,42.8282],[75.7161,42.7847],[75.7455,42.781],[75.7789,42.7675],[75.7931,42.7718],[75.8099,42.7666],[75.8293,42.7529],[75.8453,42.7216],[75.8935,42.6784],[75.8839,42.6555],[75.8356,42.63],[75.8399,42.6334],[75.8841,42.6555],[75.8936,42.6785],[75.8444,42.7227],[75.829,42.7534],[75.8061,42.7683],[75.7921,42.7719],[75.7779,42.7682],[75.7455,42.781],[75.7161,42.7847],[75.6277,42.8084],[75.546,42.8237],[75.5381,42.8283],[75.462,42.8303],[75.2932,42.8575],[75.2645,42.8588],[75.2219,42.852],[75.1686,42.8767],[75.1252,42.8887],[75.0878,42.9097],[75.0375,42.9183],[74.97,42.9405],[74.8902,42.976],[74.809,42.9645],[74.7785,42.9461],[74.7583,42.9234],[74.7154,42.9197],[74.6913,42.9308],[74.6787,42.8857],[74.6439,42.8887],[74.5924,42.8838],[74.59,42.874]],"lp":[75.173,42.8747]},{"d":"6","k":"walk","g":[[75.84,42.633],[75.81,42.62]]},{"d":"7","k":"road","g":[[74.59,42.874],[74.5965,42.8836],[74.6356,42.888],[74.6298,42.9188],[74.6373,42.9345],[74.7087,43.028],[74.7042,43.1496],[74.7223,43.1719],[74.7333,43.2118],[74.7571,43.2251],[74.7605,43.2368],[74.8353,43.262],[74.8355,43.2704],[74.8703,43.2916],[74.9796,43.348],[75.0339,43.363],[75.0821,43.4073],[75.1547,43.3864],[75.7803,43.3133],[75.8235,43.3251],[76.0614,43.3211],[76.1081,43.3019],[76.2572,43.2889],[76.2981,43.2712],[76.3464,43.2321],[76.3758,43.2237],[76.605,43.2236],[76.6824,43.2138],[76.7976,43.2332],[76.8981,43.2628],[76.9017,43.2567],[76.9539,43.2603]],"lp":[76.217,43.2924]},{"d":"8","k":"road","g":[[76.9539,43.2603],[76.947,43.2925],[76.9689,43.3468],[76.9399,43.3575],[76.9747,43.3952],[76.9892,43.4401],[77.0367,43.471],[77.1847,43.4579],[77.258,43.4612],[77.3894,43.5043],[77.4814,43.5111],[77.5503,43.5276],[77.7412,43.5421],[77.863,43.5653],[77.9952,43.5784],[78.1318,43.5756],[78.2653,43.5827],[78.3111,43.6046],[78.3572,43.5612],[78.6027,43.5434],[78.6529,43.4524],[78.9274,43.3479],[78.938,43.3277],[78.9251,43.3045],[78.9466,43.2754],[78.9281,43.2688],[78.9231,43.2569],[78.8971,43.2552],[78.8969,43.2481],[78.8648,43.2501],[78.8761,43.2441],[78.8553,43.2501],[78.6757,43.2121],[78.6604,43.1353],[78.6331,43.0724],[78.6125,43.0506],[78.59,43.0523],[78.5818,43.045],[78.5331,43.0683],[78.5136,43.0455],[78.5249,43.0215],[78.5126,43.004],[78.5249,43.0215],[78.5114,43.0459],[78.4916,43.0526],[78.4635,43.08],[78.3519,43.0633],[78.3426,43.0138],[78.3257,42.9905],[78.3426,43.0138],[78.3519,43.0633],[78.4087,43.0693],[78.4156,43.0494]],"lp":[77.7919,43.5518]},{"d":"8","k":"walk","g":[[78.513,43.004],[78.465,42.985]]},{"d":"8","k":"walk","g":[[78.326,42.991],[78.325,42.935]]},{"d":"9","k":"road","g":[[78.4156,43.0494],[78.4107,43.0694],[78.4638,43.08],[78.5131,43.0422],[78.5365,43.0693],[78.5669,43.0472],[78.5636,43.053],[78.5797,43.045],[78.59,43.0523],[78.6125,43.0506],[78.6335,43.0731],[78.6604,43.1353],[78.6757,43.2121],[78.765,43.235],[78.8113,43.2367],[78.8566,43.2503],[78.8946,43.2476],[78.8971,43.2552],[78.9231,43.2569],[78.9281,43.2688],[78.9466,43.2754],[78.9251,43.3045],[78.938,43.3277],[78.928,43.3466],[78.9452,43.3945],[78.968,43.4212],[78.9571,43.4284],[78.967,43.4139],[78.9452,43.3945],[78.9282,43.3467],[79.0278,43.3659],[79.0812,43.3508],[79.0278,43.3659],[78.928,43.3466],[78.8635,43.3776],[78.6529,43.4524],[78.6027,43.5434],[78.3572,43.5612],[78.3117,43.6074],[78.2653,43.5828],[78.1318,43.5757],[77.9952,43.5786],[77.863,43.5654],[77.7411,43.5422],[77.5502,43.5277],[77.4814,43.5113],[77.3894,43.5044],[77.258,43.4613],[77.1847,43.458],[77.0367,43.4711],[76.9864,43.4387],[76.9729,43.3928],[76.9362,43.3535],[76.921,43.3494],[76.8883,43.2857],[76.8886,43.238]],"lp":[77.5303,43.523]},{"d":"9","k":"walk","g":[[78.968,43.421],[79.0,43.42]]},{"d":"10","k":"road","g":[[76.8886,43.238],[76.8943,43.2044],[76.893,43.1942],[76.8956,43.1947],[76.8927,43.1922],[76.8941,43.1781],[76.8927,43.1767],[76.8905,43.178],[76.8919,43.1644],[76.9134,43.1138],[76.9195,43.1058],[76.9269,43.1016],[76.9334,43.1002],[76.9436,43.1022],[76.9625,43.0884],[76.9763,43.0839],[76.9809,43.0794],[76.9809,43.0842],[76.9835,43.0797],[76.9837,43.0815],[76.9923,43.0807],[76.9879,43.0786],[76.9886,43.074],[76.9859,43.0726],[76.989,43.0713],[76.9862,43.0633],[76.9881,43.0632],[76.9868,43.0595],[76.9837,43.0602],[76.9897,43.053],[76.9925,43.0459],[77.0031,43.0381],[77.0034,43.0337],[77.0031,43.0381],[76.9925,43.0459],[76.9914,43.0518],[76.9837,43.0602],[76.9868,43.0595],[76.9881,43.0632],[76.9862,43.0633],[76.989,43.0713],[76.9859,43.0726],[76.9886,43.074],[76.9879,43.0786],[76.9923,43.0807],[76.9837,43.0815],[76.9835,43.0797],[76.9809,43.0842],[76.9809,43.0794],[76.9763,43.0839],[76.9625,43.0884],[76.9436,43.1022],[76.9334,43.1002],[76.9269,43.1016],[76.9195,43.1058],[76.9134,43.1138],[76.8919,43.1644],[76.8882,43.1942],[76.8943,43.1942],[76.8943,43.2037],[76.8886,43.238]],"lp":[76.9234,43.1036]},{"d":"B","k":"alt","g":[[74.59,42.874],[74.6789,42.8856],[74.6913,42.9299],[74.7583,42.9233],[74.8093,42.9644],[74.8885,42.9762],[75.2224,42.8518],[75.2925,42.8575],[75.5382,42.8282],[75.7962,42.7714],[75.8935,42.6784],[75.8053,42.5816],[75.8422,42.4977],[75.8766,42.4716],[75.9251,42.4633],[76.1611,42.4534],[76.1397,42.4351],[76.2444,42.3205],[76.4589,42.3105],[76.7884,42.1321],[76.9533,42.1122],[77.0715,42.1586],[77.2895,42.1801],[77.3486,42.1757],[77.3469,42.1638],[77.3486,42.1757],[77.3894,42.1753],[77.5262,42.154],[77.5655,42.1818],[77.6289,42.1803],[77.7032,42.2133],[77.7531,42.2647],[77.9879,42.3342],[78.193,42.4521],[78.2402,42.3316],[78.2328,42.3409],[78.2065,42.4585],[78.3927,42.4898]],"lp":[76.4465,42.3111]},{"d":"B","k":"alt","g":[[78.3927,42.4898],[78.3818,42.5329],[78.3921,42.5526],[78.3872,42.5913],[78.3693,42.6032],[78.3487,42.6682],[78.3681,42.7215],[78.3468,42.7397],[78.429,42.7464],[78.4903,42.7803],[78.514,42.7833],[78.6009,42.7776],[78.6537,42.7605],[78.7248,42.7504],[78.7593,42.7322],[78.8093,42.7254],[78.8428,42.7399],[78.9363,42.7366],[79.0654,42.7688],[79.1347,42.7611],[79.2329,42.8506],[79.2452,42.8849],[79.2278,43.0394],[79.1984,43.1297],[79.2156,43.1729],[79.1833,43.1705],[79.1007,43.2123],[78.9856,43.2401],[78.9721,43.2711],[78.9508,43.2643],[78.928,43.2987],[78.938,43.3277],[78.9274,43.3479],[78.6529,43.4524],[78.6027,43.5434],[78.3572,43.5612],[78.3117,43.6074],[78.2653,43.5828],[78.1318,43.5757],[77.9952,43.5786],[77.863,43.5654],[77.7411,43.5422],[77.5502,43.5277],[77.4814,43.5113],[77.3894,43.5044],[77.258,43.4613],[77.1847,43.458],[77.0376,43.4713],[76.9864,43.4387],[76.9729,43.3928],[76.9362,43.3535],[76.921,43.3494],[76.8883,43.2857],[76.8886,43.238]]}];
+const DC={'2':'#a68bf5','3':'#f2c14e','4':'#7bd389','5':'#4cc9f0','6':'#e8735f','7':'#d291ff','8':'#ff9f1c','9':'#ef476f','10':'#06d6a0','B':'#ffffff'};
+const MOVE={
+ '1':'Bay TP.HCM → Almaty, nối 1 chặng (Hà Nội, Bangkok hoặc Trung Quốc). Sân bay → chỗ ở: Yandex Go ~30 phút.',
+ '2':'Almaty → Bishkek, đi về hướng <b>TÂY</b>: bus từ bến Sayran (~236 km). Tới cửa khẩu Korday xuống xe làm thủ tục 2 bên rồi đi tiếp vào Bishkek. Tổng ~4–5,5 tiếng.',
+ '3':'Bishkek → Kyzart, đi hướng <b>ĐÔNG</b> rồi <b>NAM</b>: xe tour qua Tokmok, hẻm Boom, Balykchy, lên Kochkor rồi rẽ <b>TÂY</b> tới làng Kyzart (~266 km, ~4–5 tiếng). Chiều cưỡi ngựa từ Kyzart xuống hướng <b>NAM</b> tới trại Kilemche (~4 tiếng).',
+ '4':'Kilemche → Song-Kul: cưỡi ngựa hướng <b>ĐÔNG</b>, qua đèo rồi xuống bờ bắc hồ (nửa ngày). Ngủ yurt bên hồ.',
+ '5':'Song-Kul → Bishkek (<b>quay về</b>): xe theo đường đèo xuống Kochkor → Balykchy → hẻm Boom → Tokmok → Bishkek (~300 km, 5–6 tiếng). Trên bản đồ là đường xanh dương chạy sát cạnh đường vàng của ngày 3.',
+ '6':'Vòng tròn trong ngày, đi và về Bishkek: hướng <b>ĐÔNG</b> ~80 km tới tháp Burana (gần Tokmok) → tiếp hướng <b>ĐÔNG NAM</b> tới hẻm Boom, trekking Konorchek → tối chạy <b>ngược lại</b> về Bishkek (~300 km, ~5 tiếng lái).',
+ '7':'Bishkek → Almaty (<b>quay về</b>): bus đi hướng <b>BẮC</b> tới cửa khẩu Korday, qua biên giới rồi đi hướng <b>ĐÔNG</b> về Almaty (~240 km, 4–5 tiếng). Đường chạy sát cạnh đường của ngày 2.',
+ '8':'Almaty → Saty, đi hướng <b>ĐÔNG</b>: xe tour qua Shelek, đèo Kokpek → dừng Black Canyon → rẽ <b>NAM</b> vào hồ Kaindy (đoạn cuối 4x4 / đi bộ) → hồ Kolsai → ngủ làng Saty (~320 km, cả ngày).',
+ '9':'Saty → Almaty: đi hướng <b>BẮC</b> tới Moon Canyon → Charyn Canyon, chiều chạy hướng <b>TÂY</b> về Almaty (~330 km).',
+ '10':'Almaty → Big Almaty Lake → Almaty: đi hướng <b>NAM</b> vào núi. Bus 28 / Yandex Go tới checkpoint, đi bộ lên hồ (1,5–2 tiếng mỗi chiều), cùng đường quay về.',
+ '11':'Ở trong Almaty, đi lại bằng Yandex Go hoặc metro.',
+ '12':'Almaty → sân bay → bay về TP.HCM (nối 1 chặng).',
+ 'B':'Phương án B (nếu Song-Kul không đi được): Bishkek → hướng <b>ĐÔNG</b> qua Balykchy → men bờ <b>NAM</b> hồ Issyk-Kul: Skazka → Jeti-Oguz → Karakol (~430 km, chia 3 ngày) → bus thẳng Karakol → Almaty qua cửa khẩu Kegen (~390 km, ~6 tiếng), khỏi quay về Bishkek.'
+};
+const dayOf=s=>s.c==='alt'?['B']:(s.dd||[s.dn]);
+const gmap=s=>`https://www.google.com/maps/search/?api=1&query=${s.y},${s.x}`;
+const imgOf=id=>IMG[id]&&IMG[id].ok?`img/${id}.jpg`:'';
+const credit=id=>{const m=IMG[id];if(!m||!m.ok)return '';return `Ảnh: ${m.cap?esc(m.cap)+' · ':''}<a href="${esc(m.page)}">${esc(m.artist||'Wikimedia Commons')}</a>, ${esc(m.license||'')}`};
+const linksOf=s=>{const m=IMG[s.id]||{};return [m.wiki?`<a href="${esc(m.wiki)}">Wikipedia ↗</a>`:'',`<a href="${gmap(s)}">Google Maps ↗</a>`,m.page?`<a href="${esc(m.page)}">Ảnh gốc ↗</a>`:''].join('')};
+
+/* day bar */
+$('daybar').innerHTML='<button type="button" data-d="all" aria-pressed="true">Tất cả</button>'+['2','3','4','5','6','7','8','9','10','B'].map(k=>`<button type="button" data-d="${k}" aria-pressed="false" style="--dc:${DC[k]}">${k==='B'?'Plan B':'N'+k}</button>`).join('');
+$('daybar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.d;if(k==='all'){stop();setSel(null,false);map&&map.fitBounds([[74.0,41.75],[79.2,43.45]],{padding:padd(),pitch:40,bearing:-12,duration:1800})}else showDay(k)});
+/* chips */
+const on={city:1,nature:1,canyon:1,alt:1,kz:1,kg:1};
+$('chips').innerHTML=CAT.map(c=>`<button class="f" type="button" aria-pressed="true" data-c="${c[0]}"><i style="background:${c[2]}">${IC[c[0]]}</i>${c[1]}</button>`).join('')+['kz','kg'].map(c=>`<button class="f" type="button" aria-pressed="true" data-c="${c}">${flag(c)}${CN[c]}</button>`).join('');
+
+/* trip card */
+let cur='almaty',markers={},map=null;
+const padd=()=>innerWidth>900?{left:330,right:40,top:70,bottom:230}:{left:20,right:20,top:60,bottom:60};
+const show=(id,fly=true)=>{
+ const s=byId[id];cur=id;
+ $('tk').textContent=`${s.d} · ${s.dt}`;
+ $('tt').innerHTML=`<span>${CAT.find(c=>c[0]===s.c)[1]} · ${CN[s.cc]}</span><b>${flag(s.cc)}${esc(s.n)}</b>`;
+ $('ti').textContent=s.i;
+ $('tl').innerHTML=dayOf(s).map(k=>`<li class="mv"><b>Di chuyển${dayOf(s).length>1?' ngày '+k:''}:</b> ${MOVE[k]}</li>`).join('')+s.t.map(t=>`<li>${t}</li>`).join('');
+ setSel(dayOf(s),false);
+ $('tlk').innerHTML=linksOf(s);
+ const im=imgOf(id);$('timg').hidden=!im;if(im){$('timg').src=im;$('timg').alt=s.n}
+ $('td').textContent=s.dn;$('tcr').innerHTML=credit(id);
+ const list=s.c==='alt'?altOrder:order;
+ $('dots').innerHTML=list.map(x=>`<i class="${x===id?'on':''}"></i>`).join('');
+ for(const k in markers)markers[k].getElement().classList.toggle('sel',k===id);
+ if(fly&&map&&sel)setSel(dayOf(s),true);else if(fly&&map)map.flyTo({center:[s.x,s.y],zoom:s.c==='city'?10:10.4,pitch:map.getPitch()>5?62:0,bearing:map.getPitch()>5?-15:0,duration:2200,essential:true,padding:padd()});
+};
+const step=d=>{const list=byId[cur].c==='alt'?altOrder:order;show(list[(list.indexOf(cur)+d+list.length)%list.length])};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+
+/* filter */
+const filt=()=>{const q=$('q').value.trim().toLowerCase();
+ for(const s of S){const el=markers[s.id]?.getElement();if(!el)continue;
+  const hit=!q||(s.n+' '+s.i+' '+s.t.join(' ')).toLowerCase().includes(q);
+  el.style.display=on[s.c]&&on[s.cc]?'':'none';el.classList.toggle('dim',!hit)}};
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.f');if(!b)return;const c=b.dataset.c;on[c]=!on[c];b.setAttribute('aria-pressed',on[c]?'true':'false');filt()});
+$('q').addEventListener('input',filt);
+
+/* tour */
+let timer=null;
+const stop=()=>{clearInterval(timer);timer=null;$('playt').textContent='Xem lộ trình';$('playi').textContent='▶'};
+$('play').onclick=()=>{if(timer){stop();return}
+ $('playt').textContent='Dừng';$('playi').textContent='❚❚';let i=0;show(order[0]);
+ timer=setInterval(()=>{i++;if(i>=order.length){stop();return}show(order[i])},4200)};
+addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+const goMap=id=>{stop();document.querySelector('.stage').scrollIntoView({behavior:'smooth'});show(id)};
+let sel=null,dmk={};
+function setSel(k0,fit){const ks=(Array.isArray(k0)?k0:[k0]).filter(d=>d&&LEGS.some(l=>l.d===d));const k=ks.length?ks:null;sel=k;k0=Array.isArray(k0)?k0[0]:k0;
+ document.querySelectorAll('.daybar button').forEach(b=>b.setAttribute('aria-pressed',String(k?ks.includes(b.dataset.d):b.dataset.d==='all')));
+ for(const d in dmk)dmk[d].getElement().classList.toggle('off',!!k&&!ks.includes(dmk[d]._d));
+ if(!map||!map.getLayer||!map.getLayer('lg-a'))return;
+ const op=b=>k?['case',['in',['get','d'],['literal',ks]],1,.15]:b;
+ map.setPaintProperty('lg-c','line-opacity',op(.85));map.setPaintProperty('lg-r','line-opacity',op(1));
+ map.setPaintProperty('lg-h','line-opacity',op(1));map.setPaintProperty('lg-b','line-opacity',op(.8));map.setPaintProperty('lg-a','icon-opacity',op(1));
+ if(fit){const pts=LEGS.filter(l=>k&&ks.includes(l.d)).flatMap(l=>l.g);
+  if(!pts.length){const s=byId[k0==='11'||k0==='12'?'bazaar':'almaty'];map.flyTo({center:[s.x,s.y],zoom:10,padding:padd(),duration:1800});return}
+  const b=pts.reduce((a,p)=>[Math.min(a[0],p[0]),Math.min(a[1],p[1]),Math.max(a[2],p[0]),Math.max(a[3],p[1])],[180,90,-180,-90]);
+  const cl=(v,a,z)=>Math.max(a,Math.min(z,v));const bb=[[cl(b[0],74,79.4),cl(b[1],41.7,43.45)],[cl(b[2],74,79.4),cl(b[3],41.7,43.45)]];
+  const pads=innerWidth>900?[{left:350,right:Math.max(80,innerWidth-960),top:100,bottom:60},{left:70,right:70,top:100,bottom:440}]:[{left:30,right:30,top:110,bottom:40}];
+  let cam=null;for(const pad of pads){try{const c=map.cameraForBounds(bb,{padding:pad,maxZoom:10.2});if(c&&(!cam||c.zoom>cam.zoom))cam=c}catch(e){}}
+  const pit=map.getPitch()>5?38:0;
+  if(cam)map.flyTo({center:cam.center,zoom:Math.max(6.2,cam.zoom-.15),pitch:pit,bearing:pit?-12:0,duration:1800,essential:true});
+  else map.flyTo({center:[(bb[0][0]+bb[1][0])/2,(bb[0][1]+bb[1][1])/2],zoom:7.5,pitch:pit,duration:1800})}}
+const showDay=k=>{stop();const first={'1':'almaty','2':'bishkek','3':'kyzart','4':'songkul','5':'songkul','6':'burana','7':'almaty2','8':'black','9':'moon','10':'bal','11':'bazaar','12':'bazaar','B':'skazka'}[k];
+ if(first)show(first,false);setSel(k,true)};
+
+/* map */
+if(!window.maplibregl){$('fail').hidden=false}else{
+ const base=new URL('.',location.href).href;
+ const B=[73.8,41.55,79.6,43.6];
+ const FOG='#c9d3cf';
+ map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
+  style:{version:8,
+   sources:{
+    sat:{type:'raster',tiles:[base+'tiles/sat/{z}/{x}/{y}.jpg'],tileSize:256,minzoom:5,maxzoom:10,bounds:B,attribution:'Sentinel-2 cloudless – s2maps.eu by EOX (Copernicus Sentinel data 2016) · Terrain Tiles, AWS Open Data · Natural Earth · Đường đi © OpenStreetMap contributors'},
+    dem:{type:'raster-dem',encoding:'terrarium',tiles:[base+'tiles/dem/{z}/{x}/{y}.png'],tileSize:256,minzoom:5,maxzoom:9,bounds:B},
+    hs:{type:'raster-dem',encoding:'terrarium',tiles:[base+'tiles/dem/{z}/{x}/{y}.png'],tileSize:256,minzoom:5,maxzoom:9,bounds:B},
+    bd:{type:'geojson',data:base+'borders.json'},
+    lg:{type:'geojson',data:{type:'FeatureCollection',features:LEGS.map(l=>({type:'Feature',properties:{d:l.d,k:l.k},geometry:{type:'LineString',coordinates:l.g}}))}}
+   },
+   layers:[
+    {id:'bg',type:'background',paint:{'background-color':'#8e7a68'}},
+    {id:'sat',type:'raster',source:'sat',paint:{'raster-saturation':.05,'raster-contrast':.08}},
+    {id:'hs',type:'hillshade',source:'hs',paint:{'hillshade-exaggeration':.35,'hillshade-shadow-color':'#1c2a1a'}},
+    {id:'bdf',type:'fill',source:'bd',paint:{'fill-color':['match',['get','c'],'kz','#00afca','#e8112d'],'fill-opacity':.2}},
+    {id:'bdc',type:'line',source:'bd',paint:{'line-color':'#ffffff','line-width':5,'line-opacity':.85}},
+    {id:'bdl',type:'line',source:'bd',paint:{'line-color':['match',['get','c'],'kz','#0090a8','#c40d25'],'line-width':2.2}},
+    {id:'lg-b',type:'line',source:'lg',filter:['==',['get','k'],'alt'],paint:{'line-color':'#ffffff','line-width':2.5,'line-opacity':.8,'line-offset':3,'line-dasharray':[1,2]}},
+    {id:'lg-c',type:'line',source:'lg',filter:['in',['get','k'],['literal',['road','horse','walk']]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],6,5,10,8],'line-opacity':.85,'line-offset':['interpolate',['linear'],['zoom'],6,3.5,10,6]}},
+    {id:'lg-r',type:'line',source:'lg',filter:['==',['get','k'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','d'],'2','#a68bf5','3','#f2c14e','4','#7bd389','5','#4cc9f0','6','#e8735f','7','#d291ff','8','#ff9f1c','9','#ef476f','10','#06d6a0','#fff'],'line-width':['interpolate',['linear'],['zoom'],6,2.6,10,4.5],'line-offset':['interpolate',['linear'],['zoom'],6,3.5,10,6]}},
+    {id:'lg-h',type:'line',source:'lg',filter:['in',['get','k'],['literal',['horse','walk']]],paint:{'line-color':['match',['get','d'],'2','#a68bf5','3','#f2c14e','4','#7bd389','5','#4cc9f0','6','#e8735f','7','#d291ff','8','#ff9f1c','9','#ef476f','10','#06d6a0','#fff'],'line-width':['interpolate',['linear'],['zoom'],6,2.6,10,4.5],'line-offset':['interpolate',['linear'],['zoom'],6,3.5,10,6],'line-dasharray':[.8,1.2]}}
+   ],
+   terrain:{source:'dem',exaggeration:1.6}
+  },
+  bounds:[74.0,41.75,79.2,43.45],fitBoundsOptions:{padding:padd()},pitch:40,bearing:-12,maxPitch:75,maxZoom:11.5,
+  maxBounds:[[B[0],B[1]],[B[2]+0.9,B[3]]]});
+ const capPitch=()=>{const z=map.getZoom(),mp=z<7.4?40:z<8.3?58:75;if(map.getMaxPitch()!==mp)map.setMaxPitch(mp)};
+ map.on('zoom',capPitch);
+ map.on('load',()=>{capPitch();
+  const cv=document.createElement('canvas');cv.width=cv.height=24;const cx=cv.getContext('2d');cx.beginPath();cx.moveTo(5,5);cx.lineTo(19,12);cx.lineTo(5,19);cx.lineTo(9,12);cx.closePath();cx.fillStyle='#1d1e1b';cx.strokeStyle='#fff';cx.lineWidth=2;cx.lineJoin='round';cx.stroke();cx.fill();
+  map.addImage('arr',{width:24,height:24,data:cx.getImageData(0,0,24,24).data},{pixelRatio:2});
+  map.addLayer({id:'lg-a',type:'symbol',source:'lg',filter:['in',['get','k'],['literal',['road','horse','alt']]],layout:{'symbol-placement':'line','symbol-spacing':70,'icon-image':'arr','icon-size':1,'icon-offset':[0,3],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+  setSel(sel,false);try{map.setSky({'sky-color':'#a9c3c9','horizon-color':FOG,'fog-color':FOG,'sky-horizon-blend':.7,'horizon-fog-blend':.8,'fog-ground-blend':.35})}catch(e){}});
+ map.on('error',e=>console.warn(e&&e.error));
+ for(const [c,x,y] of [['kz',76.3,43.5],['kg',75.7,42.05]]){
+  const el=document.createElement('div');el.className='cl';el.innerHTML=`${flag(c)}${CN[c].toUpperCase()}`;
+  new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([x,y]).addTo(map);
+ }
+ for(const s of S){
+  const el=document.createElement('button');el.type='button';el.className=`pin c-${s.c}`;
+  el.setAttribute('aria-label',`${s.n}, ${s.d}, ${CN[s.cc]}`);
+  el.innerHTML=`<span class="ico">${IC[s.c]}${flag(s.cc)}</span><span class="stem"></span><span class="lbl">${flag(s.cc)}<span></span></span>`;
+  el.querySelector('.lbl span:last-child').textContent=`${s.n} · ${s.d}`;
+  el.addEventListener('click',ev=>{ev.stopPropagation();stop();show(s.id)});
+  markers[s.id]=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([s.x,s.y]).addTo(map);
+ }
+ LEGS.forEach((l,i)=>{if(!l.lp||l.d==='B')return;
+  const el=document.createElement('button');el.type='button';el.className='dn';el.textContent=l.d;el.style.background=DC[l.d];el.setAttribute('aria-label','Xem đường đi ngày '+l.d);
+  el.addEventListener('click',ev=>{ev.stopPropagation();showDay(l.d)});
+  const m=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat(l.lp).addTo(map);m._d=l.d;dmk[i]=m});
+ $('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();
+ $('tilt').onclick=()=>{const flat=map.getPitch()>5;map.easeTo({pitch:flat?0:Math.min(60,map.getMaxPitch()),bearing:flat?0:-12,duration:900});$('tilt').textContent=flat?'3D':'2D'};
+}
+show('almaty',false);
+
+/* improvements */
+const imp=[
+ {h:1,k:'Ngày bay',t:'Từ TP.HCM không có bay thẳng: phải nối 1 chặng',p:'Ba cách: <b>(1)</b> HCM → Hà Nội → Almaty bằng Vietjet – chặng HN–Almaty theo lịch hiện tại chỉ bay <b>T4 và CN</b>, nên nếu chọn cách này thì đi <b>T4 28/4 – về CN 9/5</b>; mua chung 1 vé để được bảo đảm nối chuyến. <b>(2)</b> HCM → Bangkok → Almaty (Air Astana) – linh hoạt ngày hơn, giữ được 30/4. <b>(3)</b> Nối qua Trung Quốc hoặc Seoul (China Southern, Asiana…). Vé từ HCM đắt hơn bài gốc (bay từ HN) khoảng 2–4tr.',s:'<a href="https://www.flightsfrom.com/HAN-ALA">flightsfrom.com</a> · <a href="https://www.skyscanner.com.au/routes/sgn/ala/ho-chi-minh-city-to-almaty.html">Skyscanner</a> · <a href="https://tuoitre.vn/vietjet-mo-duong-bay-ha-noi-almaty-berlin-tu-nam-2027-100261210180008178.htm">Tuổi Trẻ</a>'},
+ {h:0,k:'Ngày 3–5 · chờ landtour',t:'Song-Kul: giữ plan chính, hỏi kỹ landtour',p:'Mùa chính của Song-Kul là tháng 6–9; đầu tháng 5 có thể còn bùn và tuyết trên đèo. Khi hỏi Datka/Baystan, hỏi 3 điều: đầu tháng 5 đường lên hồ đã đi được chưa; yurt có lò sưởi và chăn dày không; nếu đèo bị chặn thì đổi lộ trình nào và hoàn tiền ra sao.',s:'<a href="https://kyrgyzstan-tourism.com/blog/best-time-to-visit-song-kol-lake/">kyrgyzstan-tourism.com</a> · <a href="https://www.visitkyrgyzstan.org/song-kul-trek/">visitkyrgyzstan.org</a>'},
+ {h:0,k:'Dự phòng',t:'Nếu landtour báo chưa đi được: bờ nam Issyk-Kul',p:'Có tuyến bus thẳng Karakol → Almaty. Nếu phải đổi sang Plan B, đi tiếp từ Karakol sang Almaty thay vì quay về Bishkek, rồi đi Kolsai – Kaindy – Charyn luôn (cùng hướng). Ngày dư dùng cho Ala-Archa hoặc nghỉ.',s:'<a href="https://24.kg/english/342564__First_bus_on_direct_Karakol__Almaty_route_sets_off_/amp">24.kg</a>'},
+ {h:0,k:'Ngày 10',t:'Big Almaty Lake: chỉ đi bộ',p:'Vườn quốc gia Ile-Alatau cấm mọi phương tiện lên hồ (ô tô, xe đạp, xe điện), chưa có ngày bỏ cấm; đường xe riêng đã đóng từ 2020. Tính phương án đi bộ từ checkpoint. Nếu không đi được: Medeu – Shymbulak đi cáp treo, hoặc Kok-Tobe.',s:'<a href="https://en.tengrinews.kz/environment/national-park-explains-renewed-transport-ban-at-big-almaty-269090/">Tengrinews</a>'},
+ {h:0,k:'Ngày 8',t:'Kaindy mới vào mùa',p:'Đầu tháng 5 là đầu mùa: đường vào Kaindy có thể lầy, hồ Kolsai trên còn tuyết, tháng 4–5 mưa nhiều. Tour joinme lo xe 4x4, nhưng hỏi lại tình trạng đường 1 tuần trước.',s:'<a href="https://uvu.kz/en/guides/kolsai-lakes/">uvu.kz</a> · <a href="https://www.tripbase.com/destinations/kolsai-lakes-kz/when-to-visit/">tripbase</a>'},
+ {h:0,k:'Ngày 2 & 7',t:'Bus Almaty – Bishkek: 5 chuyến/ngày',p:'Mất ~4–5,5 tiếng, có thể phải đổi xe ở cửa khẩu Korday. Vé đặt được trên 12go. Bến xe Bishkek vừa dời chỗ, Google Maps có thể sai – dùng Yandex. Đi chuyến sớm để dư thời gian qua cửa khẩu.',s:'<a href="https://www.journalofnomads.com/how-to-get-from-bishkek-to-almaty/">Journal of Nomads</a> · <a href="https://eternalarrival.com/?p=75019">Eternal Arrival</a>'}
+];
+$('imp').innerHTML=imp.map(x=>`<article class="${x.h?'hot':''}"><span class="k">${x.k}</span><h3>${x.t}</h3><p>${x.p}</p><p class="src">Nguồn: ${x.s}</p></article>`).join('');
+
+/* itinerary */
+const days=[
+ {n:1,dt:'Thứ Sáu 30/4',cc:'kz',t:'TP.HCM → Almaty',p:'almaty',i:['Bay sớm, nối chuyến 1 lần, tới chiều hoặc tối.','Đổi tiền, SIM, mua đồ cho chặng Kyr.'],st:['air','Airbnb Almaty #1','Đêm 30/4 · check-in 30/4, out 1/5'],h:[0,'Ngày thường. Chiều tối sân bay và đường phố đông vì sắp vào kỳ nghỉ 1/5.']},
+ {n:2,dt:'Thứ Bảy 1/5',cc:'kg',t:'Almaty → Bishkek',p:'bishkek',i:['Bus từ bến Sayran, tới ~3–4h chiều.','Ăn tối Sonoon.'],st:['air','Airbnb Bishkek #2','Đêm 1/5 · check-in 1/5, out 2/5. Hỏi chủ nhà gửi vali lớn trong 3 ngày đi tour'],h:[1,'Lễ ở cả hai nước: Ngày Đoàn kết dân tộc (Kaz) và Ngày Lao động (Kyr). Bus và cửa khẩu Korday đông → đặt vé trước, ra bến sớm.']},
+ {n:3,dt:'Chủ Nhật 2/5',cc:'kg',t:'Bishkek → Kyzart → Kilemche',p:'kilemche',i:['Xe tour đón ở Bishkek, ăn trưa ở Kyzart.','Cưỡi ngựa 4 tiếng, ngủ yurt.'],st:['tour','Landtour Song-Kul · ngày 1/3','Xe tour đón ở Bishkek. Ngủ yurt Kilemche, ăn theo tour'],h:[1,'Lễ Phục sinh Chính thống giáo (2/5/2027): nhà thờ đông, không ảnh hưởng tour.']},
+ {n:4,dt:'Thứ Hai 3/5',cc:'kg',t:'Kilemche → Song-Kul',p:'songkul',i:['Leo núi nửa ngày, chiều tự do ở hồ.'],st:['tour','Landtour Song-Kul · ngày 2/3','Ngủ yurt bên hồ Song-Kul, ăn theo tour. Không có sóng'],h:[0,'Có thể là ngày nghỉ bù cho 1/5 (rơi vào thứ Bảy). Đang trên núi nên không ảnh hưởng.']},
+ {n:5,dt:'Thứ Ba 4/5',cc:'kg',t:'Song-Kul → Bishkek',p:'songkul',i:['Xuống núi sớm, xe tour trả về Bishkek chiều tối.'],st:['air','Airbnb Bishkek #3','2 đêm 4/5 + 5/5 · check-in 4/5, out 6/5. Nếu cùng căn #2 thì lấy lại vali'],h:[0,'Ngày thường.']},
+ {n:'3–5',dt:'Phương án B',cc:'kg',t:'Bờ nam Issyk-Kul',p:'skazka',alt:1,i:['Chỉ dùng nếu landtour báo Song-Kul chưa đi được.','Từ Karakol có thể bus thẳng sang Almaty.'],st:['tour','Tour / xe riêng + guesthouse','Ngủ 1 đêm bờ nam hồ + 2 đêm Karakol, đặt khi chốt Plan B. Huỷ Airbnb Bishkek #3, đặt Airbnb Almaty sớm hơn'],h:[1,'2/5 Phục sinh Chính thống giáo; 3/5 có thể là ngày nghỉ bù 1/5 → guesthouse ở Karakol đông hơn thường.']},
+ {n:6,dt:'Thứ Tư 5/5',cc:'kg',t:'Burana + Konorchek',p:'burana',i:['Thuê xe riêng cả ngày (đặt trước qua chủ nhà hoặc Yandex Go).','Mưa thì đổi sang Ala-Archa.'],st:['air','Airbnb Bishkek #3 (đêm 2)','Tự đi trong ngày, về lại căn ở Bishkek'],h:[1,'Lễ Kyr: Ngày Hiến pháp. Tháp Burana và hẻm Konorchek đông người địa phương; đặt tài xế trước, xuất phát sớm.']},
+ {n:7,dt:'Thứ Năm 6/5',cc:'kz',t:'Bishkek → Almaty',p:'almaty2',i:['Bus gần trọn ngày, chiều dạo Panfilov.'],st:['air','Airbnb Almaty #4','Đêm 6/5 · check-in 6/5, out 7/5. Gửi vali lớn ở chủ nhà khi đi tour'],h:[0,'Ngày thường, nhưng là ngày trước kỳ nghỉ dài 4 ngày ở Kaz (7–10/5): bus và cửa khẩu đông dần về chiều → đi chuyến sáng.']},
+ {n:8,dt:'Thứ Sáu 7/5',cc:'kz',t:'Black Canyon → Kaindy → Kolsai',p:'kaindy',i:['Tour joinme.kz ngày 1, lửa trại.'],st:['tour','Landtour joinme.kz · ngày 1/2','Xe tour đón ở Almaty. Ngủ guesthouse làng Saty theo tour'],h:[1,'Lễ Kaz: Ngày Bảo vệ Tổ quốc, mở đầu kỳ nghỉ dài 7–10/5. Kolsai, Kaindy rất đông → đặt tour và chỗ ở Saty sớm.']},
+ {n:9,dt:'Thứ Bảy 8/5',cc:'kz',t:'Moon Canyon → Charyn',p:'charyn',i:['Đi bộ xuống lòng canyon, chiều về Almaty.'],st:['air','Airbnb Almaty #5','3 đêm 8/5 → 10/5 · check-in 8/5, out 11/5. Có thể gộp với #4 (giữ phòng cả 5 đêm) để khỏi dọn vali'],h:[1,'Nghỉ lễ Kaz (cuối tuần của kỳ nghỉ dài): Charyn đông, đường về Almaty kẹt chiều tối.']},
+ {n:10,dt:'Chủ Nhật 9/5',cc:'kz',t:'Big Almaty Lake',p:'bal',i:['Bus 28 hoặc Yandex Go tới checkpoint, đi bộ lên hồ.'],st:['air','Airbnb Almaty #5 (đêm 2)','Tự đi trong ngày'],h:[1,'Ngày Chiến thắng ở cả hai nước: diễu hành, lễ “Trung đoàn bất tử” ở công viên Panfilov. Big Almaty Lake rất đông → đi thật sớm; đang cấm xe lên hồ.']},
+ {n:11,dt:'Thứ Hai 10/5',cc:'kz',t:'Mua sắm Almaty',p:'bazaar',i:['Green Bazaar, dọn đồ.'],st:['air','Airbnb Almaty #5 (đêm 3)','Đêm cuối, dọn vali'],h:[1,'Nhiều khả năng là ngày nghỉ bù 9/5 ở Kaz: văn phòng, ngân hàng đóng; chợ và trung tâm thương mại thường vẫn mở – kiểm tra giờ Green Bazaar.']},
+ {n:12,dt:'Thứ Ba 11/5',cc:'kz',t:'Về TP.HCM',p:'bazaar',i:['Trả phòng, ra sân bay Almaty.'],st:['fly','Không ngủ lại','Trả phòng #5 rồi bay'],h:[0,'Ngày thường.']}
+];
+const bk=[['air','Airbnb #1 · Almaty','30/4 → 1/5','1 đêm. Gần bến Sayran cho tiện bus sáng 1/5.'],['air','Airbnb #2 · Bishkek','1/5 → 2/5','1 đêm. Hỏi gửi vali 2–4/5, hoặc đặt luôn 1/5 → 6/5 (5 đêm, gộp #3) nếu chênh ít.'],['tour','Landtour Song-Kul','2/5 → 4/5','3 ngày 2 đêm yurt, gồm xe đón trả Bishkek, ngựa, ăn. Datka Travel / Baystan_guide.'],['air','Airbnb #3 · Bishkek','4/5 → 6/5','2 đêm. Ngày 6 tự đi Burana – Konorchek.'],['air','Airbnb #4 · Almaty','6/5 → 7/5','1 đêm. Gửi vali khi đi tour.'],['tour','Landtour joinme.kz','7/5 → 8/5','2 ngày 1 đêm ở Saty, gồm xe 4x4. Đặt sớm vì trùng kỳ nghỉ dài.'],['air','Airbnb #5 · Almaty','8/5 → 11/5','3 đêm. Mẹo: gộp #4 + #5 thành 6/5 → 11/5, trả thêm 1 đêm để khỏi mang vali.']];
+$('bk').innerHTML=bk.map(b=>`<div class="${b[0]}"><span>${b[0]==='air'?'Tự đặt Airbnb':'Ở theo tour'} · ${b[2]}</span><b>${b[1]}</b>${b[3]}</div>`).join('');
+
+$('days').innerHTML=days.map(d=>`<button type="button" class="dcard${d.alt?' alt':''}" data-k="${d.alt?'B':d.n}" style="border-left:6px solid ${DC[d.alt?'B':String(d.n)]||'var(--line)'}"><div class="h"><span class="n">${d.n}</span><div><span class="tag">${flag(d.cc)}${CN[d.cc]}</span><div class="dt">${d.dt}</div></div></div><h3 style="margin-top:8px">${d.t}</h3><p class="mv">${MOVE[d.alt?'B':String(d.n)]}</p><ul>${d.i.map(x=>`<li>${x}</li>`).join('')}</ul><div class="st ${d.st[0]}"><b>${d.st[0]==='air'?'Airbnb':d.st[0]==='tour'?'Theo tour':'Bay về'}</b><span><strong>${d.st[1]}</strong><br>${d.st[2]}</span></div><p class="hol ${d.h[0]?'on':'off'}">${d.h[0]?'⚑ ':''}${d.h[1]}</p></button>`).join('');
+$('days').addEventListener('click',e=>{const b=e.target.closest('.dcard');if(!b)return;document.querySelector('.stage').scrollIntoView({behavior:'smooth'});showDay(b.dataset.k)});
+
+/* places */
+$('places').innerHTML=S.map(s=>{const im=imgOf(s.id);return `<article class="pl"><button type="button" class="im" data-p="${s.id}" aria-label="Xem ${esc(s.n)} trên bản đồ">${im?`<img src="${im}" alt="${esc(s.n)}" loading="lazy">`:'<span class="noimg">Chưa tìm được ảnh giấy phép mở – xem ảnh trên Google Maps</span>'}<span class="tag">${esc(s.d)}</span></button><div class="bd"><h3>${flag(s.cc)}${esc(s.n)}</h3><p>${s.i}</p><div class="links">${linksOf(s)}</div><p class="cr">${credit(s.id)}</p></div></article>`}).join('');
+$('places').addEventListener('click',e=>{const b=e.target.closest('.im');if(b)goMap(b.dataset.p)});
+
+/* weather: [place, note, low, high] */
+const wx=[['Almaty','~800 m',8,20],['Bishkek','~800 m',9,21],['Hồ Song-Kul','~3.000 m',-6,7],['Kolsai / Saty','~1.800 m',2,15],['Charyn Canyon','~1.000 m',9,24],['Big Almaty Lake','~2.500 m',-2,8]];
+const lo=-10,hi=30,pc=v=>(v-lo)/(hi-lo)*100;
+$('wx').innerHTML=wx.map(w=>`<div class="wr"><span>${w[0]}<small>${w[1]}</small></span><span class="tk"><s></s><i style="left:${pc(w[2])}%;width:${pc(w[3])-pc(w[2])}%"></i></span><span>${w[2]}° – ${w[3]}°</span></div>`).join('');
+
+/* checklists with storage */
+let saved={};try{saved=JSON.parse(localStorage.getItem('trunga27')||'{}')}catch(e){}
+const store=()=>{const s={};document.querySelectorAll('.check input,.pack input').forEach(b=>{if(b.checked)s[b.id]=1});try{localStorage.setItem('trunga27',JSON.stringify(s))}catch(e){}};
+const box=(id,txt,sub)=>`<label for="${id}"><input type="checkbox" id="${id}"${saved[id]?' checked':''}><span>${txt}${sub?`<small>${sub}</small>`:''}</span></label>`;
+const pack=[['k1','Áo giữ nhiệt (heattech) 2 bộ'],['k2','Áo phao mỏng hoặc áo lông vũ gấp gọn'],['k3','Áo khoác chống gió, chống mưa'],['k4','Găng tay, mũ len, khăn cổ'],['k5','Giày trekking đã đi quen + dép'],['k6','Quần dài nhanh khô (không mặc jean cưỡi ngựa)'],['k7','Kem chống nắng, son dưỡng, kính râm','Nắng núi cao rất gắt'],['k8','Pin dự phòng 20.000 mAh','Song-Kul không có điện ổn định'],['k9','Đèn pin đội đầu'],['k10','Thuốc say xe, đau đầu, tiêu hoá, dán nhiệt'],['k11','Bình nước cá nhân, túi zip'],['k12','Ổ cắm chuẩn châu Âu (type C/F)'],['k13','USD mệnh giá mới, không rách','Đổi được giá tốt hơn'],['k14','Bản photo hộ chiếu + ảnh trong điện thoại']];
+$('pack').innerHTML=pack.map(p=>box(p[0],p[1],p[2])).join('');
+
+const phases=[
+ {w:'Trước 10/1/2027',t:'Chốt nhóm và ngày nghỉ',e:new Date(2027,0,10),i:[['t1','Chốt đủ người (4 người chia Airbnb và xe đẹp nhất)'],['t2','Chốt ngày theo chuyến bay từ TP.HCM','30/4 nếu nối qua Bangkok/Trung Quốc; 28/4 – 9/5 nếu nối Vietjet qua Hà Nội'],['t3','Kiểm tra hộ chiếu còn hạn tới ít nhất 11/2027','Thiếu thì làm hộ chiếu mới ngay'],['t4','Lập quỹ chung và người giữ sổ']]},
+ {w:'Trước 31/1',t:'Vé máy bay và giấy tờ',e:new Date(2027,0,31),i:[['t5','Săn vé khứ hồi TP.HCM – Almaty (1 điểm nối)','So sánh Vietjet qua HN, Air Astana qua Bangkok, hãng Trung Quốc; mục tiêu ~10–11tr kèm hành lý. Nối qua Trung Quốc thì kiểm tra quy định quá cảnh'],['t6','Kiểm tra visa','Kazakhstan miễn visa 30 ngày cho hộ chiếu phổ thông VN; Kyrgyzstan: xác nhận lại trên trang chính thức'],['t7','Nhắn Datka Travel / Baystan_guide hỏi tour Song-Kul đầu tháng 5','Giữ Song-Kul; hỏi đường đầu tháng 5, lò sưởi yurt, phương án nếu đèo còn tuyết'],['t23','Xin nghỉ phép theo ngày đã chốt','~6 ngày phép']]},
+ {w:'Tháng 2',t:'Chốt landtour và tập thể lực',e:new Date(2027,1,28),i:[['t8','Đặt tour Song-Kul, deal giá theo nhóm','Bài gốc deal từ 299$ xuống 206$'],['t9','Đặt tour joinme.kz 2 ngày'],['t10','Bắt đầu tập: chạy bộ, leo cầu thang 3 buổi/tuần','Ngồi ngựa 4 tiếng, leo hồ 2 tiếng']]},
+ {w:'Tháng 3',t:'Chỗ ở và bảo hiểm',e:new Date(2027,2,31),i:[['t11','Đặt 5 Airbnb: Almaty 30/4–1/5, Bishkek 1/5–2/5 và 4/5–6/5, Almaty 6/5–7/5 và 8/5–11/5','Chọn loại huỷ miễn phí; đặt Almaty 8/5–11/5 sớm vì trùng kỳ nghỉ dài; hỏi chủ nhà giữ vali khi đi tour'],['t12','Mua bảo hiểm du lịch có cover hoạt động ngoài trời / cưỡi ngựa'],['t13','Soát danh sách đồ mang theo, mua đồ còn thiếu','Trên núi về đêm có thể dưới 0°C']]},
+ {w:'Tháng 4',t:'Tiền, app và đồ đạc',e:new Date(2027,3,25),i:[['t14','Đổi USD – sang đó đổi Tenge và Som','Kyrgyzstan dùng tiền mặt nhiều'],['t15','Tải Yandex Maps, Yandex Go, Google Dịch offline tiếng Nga'],['t16','Mua eSIM cho cả Kazakhstan và Kyrgyzstan'],['t17','Đặt vé bus Almaty – Bishkek trên 12go (đặc biệt ngày lễ 1/5)'],['t18','Lưu địa chỉ: bến Sayran, Бишкекский автовокзал, Sonoon, Presidential Park']]},
+ {w:'Tuần cuối',t:'Kiểm tra lần cuối',e:new Date(2027,3,29),i:[['t19','Check-in online, in vé, booking, bảo hiểm (giấy + ảnh)'],['t20','Xác nhận lại giờ đón với 2 nhà tour'],['t21','Xem dự báo thời tiết; kiểm tra lệnh cấm xe Big Almaty Lake, đường Kaindy'],['t22','Đóng balo nhỏ riêng cho 3 ngày cưỡi ngựa']]}
+];
+const ci=phases.findIndex(p=>p.e>=now);
+$('phases').innerHTML=phases.map((p,k)=>`<div class="phz check${k===ci?' now':''}"><div class="w">${p.w}${k===ci?' · đang tới hạn':''}</div><h3 style="margin:4px 0 8px">${p.t}</h3>${p.i.map(x=>box(x[0],x[1],x[2])).join('')}</div>`).join('');
+const boxes=[...document.querySelectorAll('#phases input')];
+const prog=()=>{const d=boxes.filter(b=>b.checked).length;$('ptxt').textContent=`${d}/${boxes.length}`;$('pbar').style.width=(d/boxes.length*100)+'%'};
+document.addEventListener('change',e=>{if(e.target.matches('.check input,.pack input')){store();prog()}});
+$('reset').addEventListener('click',()=>{boxes.forEach(b=>b.checked=false);store();prog()});
+prog();
+
+/* phrases */
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1600)};
+const phr=[['Xin chào','Здравствуйте','zdrát-xtvui-tie'],['Cảm ơn','Спасибо','xpa-xí-ba'],['Bao nhiêu tiền?','Сколько стоит?','xkól-ka xtô-it'],['Nước không ga','Вода без газа','va-đá biêz ga-za'],['Đắt quá','Дорого','đô-ra-ga'],['Bớt được không?','Можно скидку?','mô-zhơ-na xkít-ku'],['Tính tiền giúp','Счёт, пожалуйста','sốt, pa-zhá-lư-xta'],['Nhà vệ sinh ở đâu?','Где туалет?','gđiê tu-a-liết'],['Bến xe khách','Автовокзал','áp-ta-vak-zal'],['Tôi đến từ Việt Nam','Я из Вьетнама','ya iz viết-na-ma'],['Không có thịt lợn chứ?','Без свинины?','biêz xvi-ni-nư'],['Cứu với!','Помогите!','pa-ma-ghi-tie']];
+$('phr').innerHTML=phr.map((p,k)=>`<div><span>${p[0]}</span><span><b lang="ru">${p[1]}</b><small>${p[2]}</small></span><button type="button" data-k="${k}">Copy</button></div>`).join('');
+$('phr').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{await navigator.clipboard.writeText(phr[b.dataset.k][1]);toast('Đã copy: '+phr[b.dataset.k][1])}catch(err){toast('Không copy được – giữ chữ để chọn')}});
+
+/* converter */
+const num=v=>parseFloat(String(v).replace(/[^\d.,]/g,'').replace(/,/g,''))||0;
+const fmt=v=>v>=100?Math.round(v).toLocaleString('en-US'):(Math.round(v*100)/100).toLocaleString('en-US');
+const R=()=>({VND:num($('rVND').value)||1,USD:1,KZT:num($('rKZT').value)||1,KGS:num($('rKGS').value)||1});
+let lastCur='VND';
+const conv=src=>{lastCur=src;const r=R(),usd=num($('cv'+src).value)/r[src];for(const k of ['VND','USD','KZT','KGS'])if(k!==src)$('cv'+k).value=fmt(usd*r[k]);refP()};
+['VND','USD','KZT','KGS'].forEach(k=>$('cv'+k).addEventListener('input',()=>conv(k)));
+['rVND','rKZT','rKGS'].forEach(k=>$(k).addEventListener('input',()=>conv(lastCur)));
+const refP=()=>{const r=R(),v=(a,c)=>fmt(a/r[c]*r.VND);$('ref').innerHTML=`Vé bus Almaty – Bishkek 3.200 ₸ ≈ <b>${v(3200,'KZT')}đ</b> · Bus 28: 120 ₸ ≈ <b>${v(120,'KZT')}đ</b> · Tour Kolsai 30.000 ₸ ≈ <b>${v(30000,'KZT')}đ</b> · Tour Song-Kul 206$ ≈ <b>${v(206,'USD')}đ</b>`};
+conv('VND');
+
+/* budget */
+const bars=[['Vé máy bay khứ hồi + hành lý (từ HCM, 1 điểm nối)',12,''],['Landtour Song-Kul 3 ngày (≤299$)',7.5,'o'],['Landtour joinme.kz Kolsai – Charyn 2 ngày',1.5,'o'],['Airbnb 8 đêm (5 lần đặt, chia 4)',5,''],['Ăn uống 12 ngày (~20$/ngày)',5,'o'],['Đi lại tự túc: bus, taxi, xe riêng ngày 6',2,''],['Bảo hiểm, eSIM, phí sân bay',1,'o'],['Mua sắm, quà',2,''],['Dự phòng: đổi Plan B, giá lễ tăng, thời tiết',4,'o']];
+$('bars').innerHTML=bars.map(b=>`<div class="bar ${b[2]}"><span>${b[0]}</span><i style="width:${b[1]/12*100}%"></i><span>~${String(b[1]).replace('.',',')}tr</span></div>`).join('');
+const prices=[['Vé khứ hồi HCM – Almaty, 1 điểm nối (săn sớm)','~9–10tr'],['Vé + hành lý ký gửi, mua muộn','~11–13tr'],['Tour ngựa Song-Kul 3 ngày (niêm yết / deal)','299$ / 206$'],['Tour Kolsai – Kaindy – Charyn 2 ngày','30.000 ₸'],['Airbnb căn 2 phòng Almaty / Bishkek (cả căn/đêm)','~50–80$'],['Airbnb Almaty dịp lễ 7–10/5','có thể +30%'],['Xe riêng Burana + Konorchek (cả xe)','~80–100$'],['Bus Almaty – Bishkek','3.200 ₸'],['Bus 28 lên Big Almaty Lake','120 ₸'],['Taxi ghép qua cửa khẩu Korday (cả xe)','~20.000 ₸'],['Bảo hiểm du lịch 12 ngày có cover cưỡi ngựa','~0,4–0,6tr']];
+$('prices').innerHTML=prices.map(p=>`<tr><td>${p[0]}</td><td>${p[1]}</td></tr>`).join('');
+
+const tips=[['Nước lọc','Nước bán ngoài toàn nước khoáng, chai rất to. Hỏi “Без газа”. Nước ở khu đồ trẻ em là nước lọc thường.'],['Tiền','Mang USD, sang đổi Tenge và Som. Kyr dùng tiền mặt nhiều; Apple Pay chỗ được chỗ không.'],['Bản đồ, gọi xe','Yandex Maps và Yandex Go chính xác hơn Google ở đây.'],['Ngôn ngữ','Chủ yếu tiếng Nga, tiếng Anh hiếm, nhất là ở Kaz. Dùng mục 12 câu tiếng Nga ở trên.'],['Đồ ăn','Kaz hơi mặn, Kyr vừa. Gần như không có thịt lợn. Thử plov, lagman, beshbarmak, samsa.'],['Hút thuốc','Chỉ hút ở chỗ được phép, Kaz phạt rất nhanh.'],['Song-Kul','Không có sóng. Tải sẵn nhạc/phim. Lò than trong yurt nguội dần về sáng.'],['Cưỡi ngựa','Lần đầu thì khi ngựa chạy nhanh, đạp chân và nhấc mông lên cho đỡ đau.'],['Độ cao','Song-Kul ~3.000 m: đi chậm, uống nhiều nước, đau đầu nhẹ là bình thường.']];
+$('tips').innerHTML=tips.map(t=>`<div><h3>${t[0]}</h3><p>${t[1]}</p></div>`).join('');
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
